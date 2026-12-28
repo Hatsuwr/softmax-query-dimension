@@ -1,0 +1,17 @@
+{
+  "manuscript": "Sharp dimension bounds for continuous and linear softmax attention sketches",
+  "author": "David LaPierre",
+  "revision": "2026-12-28",
+  "source": "paper/v1/main.tex",
+  "tex_sha256": "f85ce77a353ade4aeb9680ecf7e30902bfce3139930a79f7f8ca8247cbe20243",
+  "pdf_sha256": "028b255112bfbe5b727c90e34747d321e0ac15f5e6281438a441078a7e969433",
+  "source_date_epoch": 1798416000,
+  "verification": "VERIFICATION_STATUS.md",
+  "contributions": "PROVENANCE.md",
+  "related_manuscripts": [
+    "Error certificates for kernel summaries and quantized attention caches",
+    "Choosing decoded values for softmax attention"
+  ],
+  "overview": "https://github.com/Hatsuwr/approximation-and-recovery",
+  "release": "https://github.com/Hatsuwr/softmax-query-dimension/releases/tag/v1.0.0"
+}

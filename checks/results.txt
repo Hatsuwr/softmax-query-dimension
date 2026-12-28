@@ -1,0 +1,164 @@
+=== extension-check.py ===
+9  Formula and attaining examples checked on 43740 query/scale combinations.
+9  The outside-scale example exceeds the proposed error at ar = 2.
+=== finite-decoder.py ===
+Finite decoder, exact threshold cases 993 disjoint collisions 45
+=== finite-power.py ===
+84420 floating profile tests and one counterexample to a blanket equality
+=== five.py ===
+Two profiles above 4899/100000. Single-profile upper bound verified on 597 intervals.
+=== normalized-grid.py ===
+09 cardinal and null-vector checks 16358
+Scaled moment residual checks 6064
+=== normalized-sketch.py ===
+09  pairs of thresholded signals 5800 including constructed collisions 650
+=== odd-identities.py ===
+1 hyperbolic s
+2 hyperbolic d
+3 ell
+4 r
+5 U prime
+6 V > r sign
+7 c ell derivative
+8 energy
+9 contrast
+10 R numerator
+11 R denominator
+12 R sign numerator
+13 F difference ratio
+14 J via K
+15 K ratio
+16 D denominator
+17 J via N,D
+18 s partial at fixed T,d
+19 s partial at fixed T,h
+20 D0 s partial at fixed T,d
+21 D0 d partial at fixed T,s
+22 N0 s partial at fixed T,d
+23 N0 s partial at fixed h,d
+24 N0 d partial at fixed h,s
+All identities checked exactly.
+=== original-keys.py ===
+Exact brackets 0.192 < H < 0.194 < 0.196 < C_12: 1024 boxes
+24 signed keys. Subsets through 12: 9740686
+4096 sign choices, gap bounds 14399/34082 20938/119287 155747/817968 and inverse with 13 keys verified.
+Two scale formulas: 16 floating-point witness comparisons.
+=== P09-rank-four-replay.js ===
+{
+  "n": 128,
+  "d": 64,
+  "dv": 64,
+  "r": 4,
+  "raw_bytes": 65536,
+  "packet_bytes": 2864,
+  "checked_key_scatter": 4096,
+  "checked_value_covariance": 4096,
+  "guard_results": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+  ],
+  "exact_error": "3/1507 + 2^-24 < 1/500",
+  "constant_lower": "47/12056 > 1/500",
+  "scope": "uniform full mask, guarded actual dyadic queries; no raw fallback stored"
+}
+=== P09-three-replay.js ===
+{
+  "n": 128,
+  "d": 64,
+  "dv": 64,
+  "original_covariance_rank": 4,
+  "readout_dimension": 3,
+  "raw_bytes": 65536,
+  "packet_bytes": 2352,
+  "old_rank4_packet_bytes": 2864,
+  "source_scatter_checks": 4096,
+  "source_covariance_checks": 4096,
+  "projection_checks": 4096,
+  "queries": 4763,
+  "arithChecks": 304832,
+  "negative_guards": 8,
+  "malformed_packets": 4,
+  "maxErr": 0.0019726959725714366,
+  "maxDenseAnalytic": 2.220446049250313e-16,
+  "maxArithmetic": 2.986053004860878e-8,
+  "worst": {
+    "q": [
+      0.5507811307907104,
+      0.48188507556915283,
+      0.48188507556915283,
+      0.48188507556915283
+    ],
+    "c": 0
+  },
+  "uniform_exact_bound": "651/327680 + 2^-22 < 1/500",
+  "scope": "original fixed fixture; one full mask; finite F32 query radius<=1; no fallback or arbitrary masks; dense FP64 diagnostics, exact source/arith/analytic all-ball proof"
+}
+=== path-derivatives.py ===
+D0 / s   T,d fixed | residual zero, 5 nonzero terms on the left
+D0 / d   T,s fixed | residual zero, 3 nonzero terms on the left
+N0 / s   T,d fixed | residual zero, 17 nonzero terms on the left
+N0 / s   h,d fixed, scaled | residual zero, 11 nonzero terms on the left
+N0 / d   h,s fixed, scaled | residual zero, 9 nonzero terms on the left
+Five exact identities. Both energy derivatives vanish.
+=== power-readout.py ===
+09. Vandermonde c = 1/15 D = 24 p = 5 numerical pairs = 12000 disjoint full = 250
+=== rank-sanity.py ===
+finite comparison via exact fractions passed; numerical cross-checks 515200 coordinate intervals 3220 kernel matrices 18480 pair lower-bound cases 515200 threshold trials
+=== ratio-obstruction.py ===
+u = 5 v = 7 half-drop exceeds 47/250
+u = 121/25 v = 361/50 half-drop exceeds 24/125
+Clipped signed ratios tested 200
+=== seven.py ===
+Certified 0.06860 < error < 0.06861 for m=7, b=5, a=87/10.
+Boxes certified: 27009
+=== signed-moments.py ===
+Signed sparse vectors 191
+Disjoint support collisions 18
+Short supports 3
+Collision with an extra node 3 distinct candidates, including a spurious one
+Inconsistent-code perturbations 36 LP optima used 3460
+Exponential cutoff diagnostics 18
+=== six-bit.py ===
+13 observations, 64 levels, 78 bits
+8192 error vertices, maximum signed logit range 4/7
+coordinate error at most 1/7
+48 numerical encoder and decoder examples passed
+=== threshold-shift.py ===
+tau=0.01, predicted shift -7.8219110, target remainder -54.5752882
+  log(n)    trial shift       remainder/l       gap
+       30      -7.6189750       -47.0960859  +7.4792023
+      100      -7.7581015       -51.9264847  +2.6488036
+      300      -7.7991490       -53.5745912  +1.0006970
+     1000      -7.8145226       -54.2370136  +0.3382746
+    10000      -7.8210591       -54.5342377  +0.0410505
+  1000000      -7.8219002       -54.5747336  +0.0005546
+tau=0.125, predicted shift -2.3908588, target remainder -11.1268706
+  log(n)    trial shift       remainder/l       gap
+       30      -2.2911789        -9.6994143  +1.4274563
+      100      -2.3554357       -10.5770613  +0.5498093
+      300      -2.3772988       -10.9076668  +0.2192038
+     1000      -2.3862010       -11.0494629  +0.0774077
+    10000      -2.3902786       -11.1169204  +0.0099501
+  1000000      -2.3908507       -11.1267270  +0.0001436
+tau=0.24, predicted shift 1.7845448, target remainder 22.2763585
+  log(n)    trial shift       remainder/l       gap
+       30       1.8113988        21.6765051  -0.5998534
+      100       1.7986767        22.0105298  -0.2658286
+      300       1.7910873        22.1617030  -0.1146555
+     1000       1.7871084        22.2333926  -0.0429659
+    10000       1.7849162        22.2704203  -0.0059381
+  1000000       1.7845508        22.2762662  -0.0000922
+=== widths.py ===
+Sphere sections: 18240 exact Vandermonde circuits: 848
+n 12 a 8.7 d 3 grid lower, two-level upper, r bound, 2r bound 0.12256399 0.16031823 0.24478486 0.11882479
+n 12 a 8.7 d 5 grid lower, two-level upper, r bound, 2r bound 0.08059468 0.11882479 0.16031823 0.07868753
+n 12 a 8.7 d 7 grid lower, two-level upper, r bound, 2r bound 0.06018497 0.09451237 0.11882479 0.05949468
+n 12 a 100.0 d 3 grid lower, two-level upper, r bound, 2r bound 0.125 0.16666667 0.25 0.125
+n 12 a 100.0 d 5 grid lower, two-level upper, r bound, 2r bound 0.08333333 0.125 0.16666667 0.08333333
+n 12 a 100.0 d 7 grid lower, two-level upper, r bound, 2r bound 0.0625 0.1 0.125 0.0625
+All checks passed.

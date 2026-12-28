@@ -1,0 +1,77 @@
+{
+  "stories-8M/config.json": {
+    "sha256": "5ff16b03beb4466bde520469a815a2d439e16896655d1151c3b44686b387a42d",
+    "source": "https://huggingface.co/roneneldan/TinyStories-8M/blob/8612e3b15c66ffa94eaa6ee0de5c96edd2d630af/config.json",
+    "bytes": 1161
+  },
+  "stories-8M/tokenizer.json": {
+    "sha256": "f6ed3d307010c244c22aeffbde05f419cf277c23e64cf98b673cac5449cfeff5",
+    "source": "https://huggingface.co/roneneldan/TinyStories-8M/blob/8612e3b15c66ffa94eaa6ee0de5c96edd2d630af/tokenizer.json",
+    "bytes": 2107652
+  },
+  "stories-8M/model.safetensors": {
+    "sha256": "d40feb886ae2039dc1d2afffa63400acd0df65663c25eea2f6f554dce2d656aa",
+    "source": "https://huggingface.co/roneneldan/TinyStories-8M/blob/435099cc6e9c4796044ca31cfa66081c9629b01f/model.safetensors",
+    "bytes": 112377544
+  },
+  "stories-28M/config.json": {
+    "sha256": "a35a45b75a087a859ba85369a7721a229813810c6c8059641fe753e7b53aeed1",
+    "source": "https://huggingface.co/roneneldan/TinyStories-28M/blob/52dabea9997faf578489d619249616926e54ed18/config.json",
+    "bytes": 1161
+  },
+  "stories-28M/tokenizer.json": {
+    "sha256": "f6ed3d307010c244c22aeffbde05f419cf277c23e64cf98b673cac5449cfeff5",
+    "source": "https://huggingface.co/roneneldan/TinyStories-28M/blob/52dabea9997faf578489d619249616926e54ed18/tokenizer.json",
+    "bytes": 2107652
+  },
+  "stories-28M/model.safetensors": {
+    "sha256": "b51c7f5d312d62941d8f3f7ae0ccd3a5d62e97f9aa487188b8325670137691f8",
+    "source": "https://huggingface.co/roneneldan/TinyStories-28M/blob/c6fa5b4c94fd98814f2ceafd4e22c536fe750e28/model.safetensors",
+    "bytes": 241519400
+  },
+  "distilgpt2/config.json": {
+    "sha256": "4ec5947c1d59fee6212cdf3b0ec1a53eac02092554c5ff0a733488cbd2c64f3a",
+    "source": "https://huggingface.co/distilbert/distilgpt2/blob/2290a62682d06624634c1f46a6ad5be0f47f38aa/config.json",
+    "bytes": 762
+  },
+  "distilgpt2/tokenizer.json": {
+    "sha256": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "source": "https://huggingface.co/distilbert/distilgpt2/blob/2290a62682d06624634c1f46a6ad5be0f47f38aa/tokenizer.json",
+    "bytes": 1355256
+  },
+  "distilgpt2/model.safetensors": {
+    "sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+    "source": "https://huggingface.co/distilbert/distilgpt2/blob/2290a62682d06624634c1f46a6ad5be0f47f38aa/model.safetensors",
+    "bytes": 352824413
+  },
+  "public-texts/pg11.txt": {
+    "sha256": "01b38ea4c710a84bc18d0bd41271a5a1a92b94e97b2812f4dece97d4a694725e",
+    "source": "https://www.gutenberg.org/ebooks/11",
+    "bytes": 174311
+  },
+  "public-texts/pg55.txt": {
+    "sha256": "969bffab7740d4d8a0bac332d78bd0152ad4a40a2efc52f06c74a9bb6120be75",
+    "source": "https://www.gutenberg.org/ebooks/55",
+    "bytes": 237232
+  },
+  "public-texts/pg1661.txt": {
+    "sha256": "922e2a12ccb43a4c9544c260b2166c6ad2097aeb5957faeee113f173bb857cd0",
+    "source": "https://www.gutenberg.org/ebooks/1661",
+    "bytes": 607606
+  },
+  "public-texts/pg35.txt": {
+    "sha256": "2892e919000e17c83e1dac51b30f4675db50536b644d7579fe8a89bb399a9bdc",
+    "source": "https://www.gutenberg.org/ebooks/35",
+    "bytes": 204384
+  },
+  "public-texts/pg1342.txt": {
+    "sha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "source": "https://www.gutenberg.org/ebooks/1342",
+    "bytes": 772479
+  },
+  "public-texts/pg36.txt": {
+    "sha256": "8417469e3ab664749f7b36ebb85799075818207b0380b54c27d07d592a44117d",
+    "source": "https://www.gutenberg.org/ebooks/36",
+    "bytes": 366624
+  }
+}

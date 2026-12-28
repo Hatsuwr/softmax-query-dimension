@@ -1,0 +1,414 @@
+P09M.H_change.{u_1} {ι : Type u_1} (g : P09M.Grid ι) {k : ℕ} {c z z' : P09M.Seq} {δ : ℝ}
+  (hc : ∀ i < k, |c i| ≤ g.cost k) (hd : 0 ≤ δ) (h : P09M.Near k z z' δ) (t : ℕ) (ht : t ≤ k) :
+  |P09M.H k c z t - P09M.H k c z' t| ≤ P09M.charge g k * δ
+P09M.R_change.{u_1} {ι : Type u_1} (g : P09M.Grid ι) {k : ℕ} {c z z' : P09M.Seq} {δ : ℝ}
+  (hc : ∀ i < k, |c i| ≤ g.cost k) (hd : 0 ≤ δ) (h : P09M.Near k z z' δ) (j : ι) (t : ℕ) (ht : t < k) :
+  |P09M.R k c z (g.x j) t - P09M.R k c z' (g.x j) t| ≤ P09M.drift g k * δ
+P09M.apply_bound (k : ℕ) (c z : P09M.Seq) (A : ℝ) (h : ∀ l < k, |z l| ≤ A) : |P09M.applyAt k c z| ≤ P09M.mass k c * A
+P09M.best_ge.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (j : ι) (z : P09M.Seq) (σ : ℝ) (hs : |σ| ≤ 1) {v : ℝ}
+  (h : v ∈ P09M.scores g k j z σ) : v ≤ P09M.best g k j z σ
+P09M.best_le.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (j : ι) (z : P09M.Seq) (σ A : ℝ)
+  (h : ∀ v ∈ P09M.scores g k j z σ, v ≤ A) : P09M.best g k j z σ ≤ A
+P09M.best_transfer.{u_1} {ι : Type u_1} (g : P09M.Grid ι) {k : ℕ} {z z' : P09M.Seq} {δ : ℝ} (j : ι) (σ : ℝ)
+  (hs : |σ| ≤ 1) (hd : 0 ≤ δ) (h : P09M.Near k z z' δ) : P09M.best g k j z σ ≤ P09M.best g k j z' σ + P09M.lip g k * δ
+P09M.cardinal.{u_1} {ι : Type u_1} (g : P09M.Grid ι) [DecidableEq ι] (s : Finset ι) (j : ι) (hj : j ∉ s) (k : ℕ)
+  (hc : s.card < k) : ∃ c, P09M.mass k c ≤ g.cost k ∧ P09M.pol k c (g.x j) = 1 ∧ ∀ i ∈ s, P09M.pol k c (g.x i) = 0
+P09M.charge_nn.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) : 0 ≤ P09M.charge g k
+P09M.cost_ge.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) : 1 ≤ g.cost k
+P09M.cost_pos.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) : 0 < g.cost k
+P09M.drift_nn.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) : 0 ≤ P09M.drift g k
+P09M.entry_near.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (z z' : P09M.Seq) (δ : ℝ) (hd : 0 ≤ δ)
+  (h : ∀ t < 2 * k - 1, |z t - z' t| ≤ δ) (j i : ι) (hi : i ≠ j) :
+  |P09M.readout g (k - 1) i (P09M.lowered g j z) / (g.x i - g.x j) -
+        P09M.readout g (k - 1) i (P09M.lowered g j z') / (g.x i - g.x j)| ≤
+    P09M.inverseCost g k * δ
+P09M.exact_readout.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ)
+  (ws : ∀ i ∉ s, w i = 0) (k : ℕ) (hc : s.card ≤ k) (j : ι) : P09M.readout g k j (P09M.moments g s w) = w j
+P09M.expand.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (k : ℕ) (c : P09M.Seq) (t : ℕ) :
+  P09M.H k c (P09M.moments g s w) t = ∑ i ∈ s, w i * g.x i ^ t * P09M.pol k c (g.x i)
+P09M.first_mass (k : ℕ) (hk : 0 < k) : P09M.mass k P09M.singleOne = 1
+P09M.first_pol (k : ℕ) (hk : 0 < k) (x : ℝ) : P09M.pol k P09M.singleOne x = 1
+P09M.guess_exact.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) [Fintype ι] (s : Finset ι) (w : ι → ℝ)
+  (ws : ∀ i ∉ s, w i = 0) (k : ℕ) (j : ι) (hc : (s.erase j).card ≤ k - 1) : P09M.guess g k j (P09M.moments g s w) = w
+P09M.guess_local.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) [Fintype ι] (k : ℕ) (hk : 1 ≤ k) (j : ι)
+  (z z' : P09M.Seq) (h : ∀ t < 2 * k - 1, z t = z' t) : P09M.guess g k j z = P09M.guess g k j z'
+P09M.ipos.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) : 0 ≤ P09M.inverseCost g k
+P09M.list_exact.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) [Fintype ι] [Nonempty ι] (k : ℕ) (s : Finset ι)
+  (hc : s.card ≤ k) (w : ι → ℝ) (ws : ∀ i ∉ s, w i = 0) : ∃ j, P09M.candidate g k (P09M.moments g s w) j = w
+P09M.list_lipschitz.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) [Fintype ι] (k : ℕ) (hk : 1 ≤ k)
+  (z z' : P09M.Seq) (δ : ℝ) (hd : 0 ≤ δ) (h : ∀ t < 2 * k - 1, |z t - z' t| ≤ δ) (j i : ι) :
+  |P09M.candidate g k z j i - P09M.candidate g k z' j i| ≤ 2 * (1 + (↑(Fintype.card ι) - 1) * P09M.inverseCost g k) * δ
+P09M.list_sparse.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) [Fintype ι] (k : ℕ) (z : P09M.Seq) (j : ι) :
+  ∃ s, s.card ≤ k ∧ ∀ i ∉ s, P09M.candidate g k z j i = 0
+P09M.lower_eq.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (j : ι) :
+  P09M.lowered g j (P09M.moments g s w) = P09M.moments g (s.erase j) (P09M.killed g w j)
+P09M.lower_near.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (z z' : P09M.Seq) (δ : ℝ)
+  (h : ∀ t < 2 * k - 1, |z t - z' t| ≤ δ) (j : ι) :
+  P09M.Near (k - 1) (P09M.lowered g j z) (P09M.lowered g j z') ((1 + g.M) * δ)
+P09M.mass_bound.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (c : P09M.Seq) (hc : ∀ l < k, |c l| ≤ g.cost k) :
+  P09M.mass k c ≤ P09M.charge g k
+P09M.mass_term {k : ℕ} (c : P09M.Seq) (l : ℕ) (hl : l < k) : |c l| ≤ P09M.mass k c
+P09M.near_symm {k : ℕ} {z z' : P09M.Seq} {δ : ℝ} (h : P09M.Near k z z' δ) : P09M.Near k z' z δ
+P09M.positive_part.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ)
+  (ws : ∀ i ∉ s, w i = 0) (k : ℕ) (hc : s.card ≤ k) (j : ι) (σ : ℝ) (hs : |σ| ≤ 1) :
+  P09M.best g k j (P09M.moments g s w) σ = max 0 (σ * w j)
+P09M.radius_nn.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w : ι → ℝ) : 0 ≤ P09M.radius k w
+P09M.radius_shift.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w v : ι → ℝ) (δ : ℝ) (hd : 0 ≤ δ)
+  (h : ∀ (i : ι), |w i - v i| ≤ δ) : P09M.radius k w ≤ P09M.radius k v + δ
+P09M.readout_lipschitz.{u_1} {ι : Type u_1} (g : P09M.Grid ι) {k : ℕ} {z z' : P09M.Seq} {δ : ℝ} (j : ι) (hd : 0 ≤ δ)
+  (h : P09M.Near k z z' δ) :
+  |P09M.readout g k j z - P09M.readout g k j z'| ≤ 2 * ↑k * g.cost k * (1 + (1 + g.M) * (↑k * g.cost k)) * δ
+P09M.readout_local.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (i : ι) (z z' : P09M.Seq)
+  (h : ∀ t < 2 * k, z t = z' t) : P09M.readout g k i z = P09M.readout g k i z'
+P09M.recover.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (k : ℕ) (hk : s.card ≤ k)
+  {i : ι} (hi : i ∈ s) (b : ℝ) (hb : 0 ≤ b) (h : ∀ t < k, |P09M.moments g s w t| ≤ b) : |w i| ≤ g.cost k * b
+P09M.remainder.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (ws : ∀ i ∉ s, w i = 0)
+  (j : ι) (k : ℕ) (hc : s.card ≤ k) (c : P09M.Seq) (hp : P09M.pol k c (g.x j) = 1) {b : ℝ} (hb : 0 ≤ b)
+  (h : ∀ t < k, |P09M.R k c (P09M.moments g s w) (g.x j) t| ≤ b) :
+  |P09M.H k c (P09M.moments g s w) 0 - w j| ≤ P09M.charge g k * b
+P09M.residual.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (k : ℕ) (c : P09M.Seq)
+  (j : ι) : P09M.R k c (P09M.moments g s w) (g.x j) = P09M.moments g (s.erase j) (P09M.diff g w j k c)
+P09M.scores_bounded.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (j : ι) (z : P09M.Seq) (σ : ℝ) (hs : |σ| ≤ 1) :
+  BddAbove (P09M.scores g k j z σ)
+P09M.separate.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (k : ℕ) (c : P09M.Seq)
+  (j : ι) (ws : ∀ i ∉ s, w i = 0) (h : P09M.pol k c (g.x j) = 1) :
+  P09M.H k c (P09M.moments g s w) 0 - w j = ∑ i ∈ s.erase j, w i * P09M.pol k c (g.x i)
+P09M.signed (σ e : ℝ) (hs : |σ| ≤ 1) : σ * e ≤ |e|
+P09M.soft_exact.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w : ι → ℝ) (s : Finset ι) (hc : s.card ≤ k)
+  (h : ∀ i ∉ s, w i = 0) : P09M.soft k w = w
+P09M.soft_shift.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w v : ι → ℝ) (δ : ℝ) (hd : 0 ≤ δ)
+  (h : ∀ (i : ι), |w i - v i| ≤ δ) (i : ι) : P09M.soft k w i ≤ P09M.soft k v i + 2 * δ
+P09M.soft_sparse.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w : ι → ℝ) :
+  ∃ s, s.card ≤ k ∧ ∀ i ∉ s, P09M.soft k w i = 0
+P09M.soft_zero.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w : ι → ℝ) (i : ι)
+  (h : |w i| ≤ P09M.radius k w) : P09M.soft k w i = 0
+P09M.tail_le.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (w : ι → ℝ) (s : Finset ι) {b : ℝ} (hb : 0 ≤ b)
+  (h : ∀ i ∉ s, |w i| ≤ b) : P09M.tailErr w s ≤ b
+P09M.tail_member.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (w : ι → ℝ) (s : Finset ι) (i : ι) (hi : i ∉ s) :
+  |w i| ≤ P09M.tailErr w s
+P09M.tail_min.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (k : ℕ) (w : ι → ℝ) :
+  ∃ s, s.card ≤ k ∧ ∀ (t : Finset ι), t.card ≤ k → P09M.tailErr w s ≤ P09M.tailErr w t
+P09M.tail_nn.{u_1} {ι : Type u_1} [DecidableEq ι] [Fintype ι] (w : ι → ℝ) (s : Finset ι) : 0 ≤ P09M.tailErr w s
+P09M.transfer.{u_1} {ι : Type u_1} (g : P09M.Grid ι) {k : ℕ} {c z z' : P09M.Seq} {δ : ℝ}
+  (hc : ∀ i < k, |c i| ≤ g.cost k) (hd : 0 ≤ δ) (h : P09M.Near k z z' δ) {j : ι} {b : ℝ}
+  (hr : ∀ i < k, |P09M.R k c z (g.x j) i| ≤ b) (i : ℕ) : i < k → |P09M.R k c z' (g.x j) i| ≤ b + P09M.drift g k * δ
+P09M.up_at (k : ℕ) (c z : P09M.Seq) (a b : ℝ) :
+  P09M.applyAt (k + 1) (P09M.up k c a b) z = ((P09M.applyAt k c fun l => z (l + 1)) - a * P09M.applyAt k c z) / b
+P09M.up_mass (k : ℕ) (c : P09M.Seq) (a b : ℝ) (hb : 1 ≤ |b|) :
+  P09M.mass (k + 1) (P09M.up k c a b) ≤ (1 + |a|) * P09M.mass k c
+P09M.up_pol (k : ℕ) (c : P09M.Seq) (a b x : ℝ) : P09M.pol (k + 1) (P09M.up k c a b) x = (x - a) * P09M.pol k c x / b
+P09M.whole_near.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) [Fintype ι] (k : ℕ) (hk : 1 ≤ k)
+  (z z' : P09M.Seq) (δ : ℝ) (hd : 0 ≤ δ) (h : ∀ t < 2 * k - 1, |z t - z' t| ≤ δ) (j i : ι) :
+  |P09M.guess g k j z i - P09M.guess g k j z' i| ≤ (1 + (↑(Fintype.card ι) - 1) * P09M.inverseCost g k) * δ
+P09M.witness.{u_1} {ι : Type u_1} [DecidableEq ι] (g : P09M.Grid ι) (s : Finset ι) (w : ι → ℝ) (ws : ∀ i ∉ s, w i = 0)
+  (j : ι) (hj : j ∈ s) (k : ℕ) (hc : s.card ≤ k) :
+  ∃ c,
+    (∀ l < k, |c l| ≤ g.cost k) ∧
+      P09M.pol k c (g.x j) = 1 ∧
+        P09M.H k c (P09M.moments g s w) 0 = w j ∧ ∀ (t : ℕ), P09M.R k c (P09M.moments g s w) (g.x j) t = 0
+P09M.zero_score.{u_1} {ι : Type u_1} (g : P09M.Grid ι) (k : ℕ) (j : ι) (z : P09M.Seq) (σ : ℝ) :
+  0 ∈ P09M.scores g k j z σ
+P09X.D_control {w b : ℝ} (hw : |2 * w - 1| < w) (hb : |b| < 1) : 0 < w + b * (2 * w - 1)
+P09X.D_signs {s d h : ℝ} (hd : 0 < d) (hs : d < s) (hh : |h| < 1) :
+  have u := Real.tanh s;
+  have v := Real.tanh d;
+  have D₀ := Real.cosh s / Real.cosh d * (1 + h * d * u ^ 2 / s);
+  0 < Real.cosh s / Real.cosh d * u ^ 3 * (P09X.W s + h * d / s * (2 * P09X.W s - 1)) ∧
+    -v * D₀ - Real.cosh s / Real.cosh d * (d * u ^ 2 / s ^ 2) < 0
+P09X.N_first {s d h : ℝ} (hd : 0 < d) (hs : d < s) (hh : |h| < 1) (region : P09X.V d ≤ P09X.U s) :
+  -(Real.cosh d / Real.cosh s) * Real.tanh s *
+      (P09X.r d + (Real.tanh s + P09X.ell s) * (1 / s + h * P09X.ell d) + P09X.ell d / d) <
+    0
+P09X.N_second {s d h : ℝ} (hd : 0 < d) (hs : d < s) (hp : 0 < h) (hh : h < 1) (region : P09X.V d ≤ P09X.U s) :
+  have u := Real.tanh s;
+  have v := Real.tanh d;
+  -u * P09X.r d - (u + P09X.ell s) * P09X.U s + h * P09X.ell d * (1 - 2 * u ^ 2) < 0 ∧
+    0 <
+      (deriv P09X.W d - v * P09X.W d) / Real.cosh d + Real.sinh d * P09X.U s +
+        h * u * deriv (fun t => Real.cosh t * P09X.ell t) d
+P09X.U_decreasing : StrictAntiOn P09X.U (Set.Ioi 0)
+P09X.V_gt_r {x : ℝ} (h : 0 < x) : P09X.r x < P09X.V x
+P09X.W_control {x : ℝ} (h : 0 < x) : |2 * P09X.W x - 1| < P09X.W x
+P09X.W_increasing : StrictMonoOn P09X.W (Set.Ioi 0)
+P09X.W_large {x : ℝ} (h : 0 < x) : 1 / 3 < P09X.W x
+P09X.W_slope {x : ℝ} (h : 0 < x) :
+  0 < Real.tanh x ^ 2 + x * Real.tanh x * (1 - Real.tanh x ^ 2) - 2 * x ^ 2 * (1 - Real.tanh x ^ 2)
+P09X.W_small {x : ℝ} (h : 0 < x) : P09X.W x < 1
+P09X.cosh_gt {x : ℝ} (h : 0 < x) : 1 < Real.cosh x
+P09X.cosh_sq_r (x : ℝ) : Real.cosh x ^ 2 * P09X.r x = P09X.W x
+P09X.dU {x : ℝ} (h : 0 < x) : HasDerivAt P09X.U (((1 - Real.tanh x ^ 2) * x - Real.tanh x) / x ^ 2) x
+P09X.dW {x : ℝ} (h : 0 < x) : 0 < deriv P09X.W x ∧ DifferentiableAt ℝ P09X.W x
+P09X.dcosh (x : ℝ) : HasDerivAt Real.cosh (Real.sinh x) x
+P09X.dsinh (x : ℝ) : HasDerivAt Real.sinh (Real.cosh x) x
+P09X.dtanh (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x
+P09X.ell_bounds {x : ℝ} (h : 0 < x) : 0 < P09X.ell x ∧ P09X.ell x < Real.tanh x
+P09X.ell_eq {x : ℝ} (h : 0 < x) : P09X.ell x = 1 / x - 1 / (Real.cosh x * Real.sinh x)
+P09X.ell_product (x : ℝ) : Real.cosh x * P09X.ell x = Real.cosh x / x - 1 / Real.sinh x
+P09X.poly_sinh {x : ℝ} (h : 0 < x) : x + x ^ 3 / 6 < Real.sinh x
+P09X.poly_tanh {x : ℝ} (h : 0 < x) : x - x ^ 3 / 3 < Real.tanh x
+P09X.positive {f g : ℝ → ℝ} (h0 : f 0 = 0) (h : ∀ (t : ℝ), HasDerivAt f (g t) t) (hpos : ∀ (t : ℝ), 0 < t → 0 < g t)
+  {x : ℝ} (hx : 0 < x) : 0 < f x
+P09X.product_deriv {x : ℝ} (h : 0 < x) : 0 < deriv (fun t => Real.cosh t * P09X.ell t) x
+P09X.r_eq {x : ℝ} (h : 0 < x) : P09X.r x = P09X.U x - P09X.V x
+P09X.r_pos {x : ℝ} (h : 0 < x) : 0 < P09X.r x
+P09X.sinh_cosh {x : ℝ} (h : 0 < x) : 2 * x < Real.sinh x * Real.cosh x + Real.tanh x
+P09X.sinh_gt {x : ℝ} (h : 0 < x) : x < Real.sinh x
+P09X.sinh_pos {x : ℝ} (h : 0 < x) : 0 < Real.sinh x
+P09X.slope_eq (x : ℝ) : 1 - Real.tanh x ^ 2 = 1 / Real.cosh x ^ 2
+P09X.slope_lt {x : ℝ} (h : 0 < x) : x * (1 - Real.tanh x ^ 2) < Real.tanh x
+P09X.tanh_lt {x : ℝ} (h : 0 < x) : Real.tanh x < x
+P09X.tanh_pos {x : ℝ} (h : 0 < x) : 0 < Real.tanh x
+P09X.tanh_strict : StrictMono Real.tanh
+P09Y.D_partial_signs {E s d : ℝ} (hd : 0 < d) (hs : d < s) (hh : |P09Y.tilt E s d| < 1) :
+  0 < deriv (fun x => P09Y.D₀ x d (P09Y.tilt E x d)) s ∧ deriv (fun x => P09Y.D₀ s x (P09Y.tilt E s x)) d < 0
+P09Y.D_second_decreases {E d y h : ℝ} (hd : 0 < d) (hp : 0 < h) (hh : h < 1) (e : 2 * (1 + h) * y ^ 2 < E) :
+  StrictAntiOn (fun z => P09Y.D₀ (P09Y.level E z h) z h) (Set.Icc d y)
+P09Y.D₀_pos {s d h : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) : 0 < P09Y.D₀ s d h
+P09Y.D₁_le {s d x y : ℝ} (p : P09Y.Region s d) (hx : x ≤ s) (hy : d ≤ y) (hxy : y < x) : P09Y.D₁ x y ≤ P09Y.D₁ s d
+P09Y.D₁_pos {s d : ℝ} (p : P09Y.Region s d) : 0 < P09Y.D₁ s d
+P09Y.J_lt {s d h x y k β : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) (hk : |k| < 1) (hb : 0 ≤ β) (hx : x ≤ s) (hy : d ≤ y)
+  (hxy : y < x) (hn : P09Y.N₀ s d h < P09Y.N₀ x y k) (he : P09Y.D₀ x y k < P09Y.D₀ s d h) :
+  P09Y.J β s d h < P09Y.J β x y k
+P09Y.N_decomposition (s d h : ℝ) :
+  P09Y.N₀ s d h =
+    (P09X.W d / Real.cosh d + Real.cosh d * P09X.U s + h * Real.tanh s * (Real.cosh d * P09X.ell d)) / Real.cosh s
+P09Y.N_partial_first {E s d : ℝ} (hd : 0 < d) (hs : d < s) (hh : |P09Y.tilt E s d| < 1) (region : P09X.V d ≤ P09X.U s) :
+  deriv (fun x => P09Y.N₀ x d (P09Y.tilt E x d)) s < 0
+P09Y.N_partials_second {s d h : ℝ} (hd : 0 < d) (hs : d < s) (hp : 0 < h) (hh : h < 1) (region : P09X.V d ≤ P09X.U s) :
+  deriv (fun x => P09Y.N₀ x d h) s < 0 ∧ 0 < deriv (fun x => P09Y.N₀ s x h) d
+P09Y.N_second_comparison {s d x y h : ℝ} (p : P09Y.Region s d) (hp : 0 < h) (hh : h < 1) (hx : x < s) (hy : d < y)
+  (hxy : y < x) : P09Y.N₀ s d h < P09Y.N₀ x y h
+P09Y.N₀_pos {s d h : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) : 0 < P09Y.N₀ s d h
+P09Y.N₁_le {s d x y : ℝ} (p : P09Y.Region s d) (hx : x ≤ s) (hy : d ≤ y) (hxy : y < x) : P09Y.N₁ s d ≤ P09Y.N₁ x y
+P09Y.N₁_pos {s d : ℝ} (p : P09Y.Region s d) : 0 < P09Y.N₁ s d
+P09Y.advance {s d x y : ℝ} (p : P09Y.Region s d) (hx : x ≤ s) (hy : d ≤ y) (hxy : y < x) : P09Y.Region x y
+P09Y.beyond {s d h : ℝ} (hd : 0 < d) (hs : d < s) (hh : -1 < h) : 2 * (1 + h) * d ^ 2 < P09Y.energy s d h
+P09Y.dD_d {s d : ℝ} (E : ℝ) (hs : 0 < s) (hd : 0 < d) :
+  HasDerivAt (fun x => P09Y.D₀ s x (P09Y.tilt E s x)) (P09Y.Dd s d (P09Y.tilt E s d)) d
+P09Y.dD_path {s d h : ℝ → ℝ} {a b t : ℝ} (hs : 0 < s t) (hd : 0 < d t) (ds : HasDerivAt s a t) (dd : HasDerivAt d b t)
+  (dh : HasDerivAt h (P09Y.speed (s t) (d t) (h t) a b) t) :
+  HasDerivAt (fun x => P09Y.D₀ (s x) (d x) (h x)) (P09Y.Ds (s t) (d t) (h t) * a + P09Y.Dd (s t) (d t) (h t) * b) t
+P09Y.dD_s {s d : ℝ} (E : ℝ) (hs : 0 < s) (hd : 0 < d) :
+  HasDerivAt (fun x => P09Y.D₀ x d (P09Y.tilt E x d)) (P09Y.Ds s d (P09Y.tilt E s d)) s
+P09Y.dD_second {E d h : ℝ} (hd : 0 < d) (hp : 0 < h) (e : 2 * (1 + h) * d ^ 2 < E) :
+  HasDerivAt (fun x => P09Y.D₀ (P09Y.level E x h) x h)
+    (P09Y.Ds (P09Y.level E d h) d h * (-(d + h * P09Y.level E d h) / (P09Y.level E d h + h * d)) +
+      P09Y.Dd (P09Y.level E d h) d h)
+    d
+P09Y.dN_d_fixed {d : ℝ} (s h : ℝ) (hd : 0 < d) : HasDerivAt (fun x => P09Y.N₀ s x h) (P09Y.Nd s d h / Real.cosh s) d
+P09Y.dN_s_energy {s d : ℝ} (E : ℝ) (hs : 0 < s) (hd : 0 < d) :
+  HasDerivAt (fun x => P09Y.N₀ x d (P09Y.tilt E x d)) (P09Y.NsE s d (P09Y.tilt E s d)) s
+P09Y.dN_s_fixed {s : ℝ} (d h : ℝ) (hs : 0 < s) :
+  HasDerivAt (fun x => P09Y.N₀ x d h) (Real.cosh d / Real.cosh s * P09Y.Ns s d h) s
+P09Y.dU_factored {s : ℝ} (hs : 0 < s) : HasDerivAt P09X.U (-P09X.U s * P09X.ell s) s
+P09Y.dlevel_d {E d h : ℝ} (e : 2 * (1 + h) * d ^ 2 < E) :
+  HasDerivAt (fun x => P09Y.level E x h) (-(d + h * P09Y.level E d h) / (P09Y.level E d h + h * d)) d
+P09Y.dlevel_h {E d h : ℝ} (e : 2 * (1 + h) * d ^ 2 < E) :
+  HasDerivAt (fun x => P09Y.level E d x) (-(P09Y.level E d h * d) / (P09Y.level E d h + h * d)) h
+P09Y.dtilt {s d : ℝ → ℝ} {a b t : ℝ} (E : ℝ) (hs : 0 < s t) (hd : 0 < d t) (ds : HasDerivAt s a t)
+  (dd : HasDerivAt d b t) :
+  HasDerivAt (fun x => P09Y.tilt E (s x) (d x)) (P09Y.speed (s t) (d t) (P09Y.tilt E (s t) (d t)) a b) t
+P09Y.energy_level {E d h : ℝ} (e : 2 * (1 + h) * d ^ 2 < E) : P09Y.energy (P09Y.level E d h) d h = E
+P09Y.first_comparison {E s x d h k β : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) (hk : |k| < 1) (hb : 0 ≤ β)
+  (es : P09Y.energy s d h = E) (ex : P09Y.energy x d k = E) (hs : x < s) (hx : d < x) : P09Y.J β s d h < P09Y.J β x d k
+P09Y.first_leg {E d h k β : ℝ} (p : P09Y.Region (P09Y.level E d h) d) (hh : |h| < 1) (hk : |k| < 1) (hb : 0 ≤ β)
+  (ht : h < k) (e : 2 * (1 + k) * d ^ 2 < E) : P09Y.J β (P09Y.level E d h) d h < P09Y.J β (P09Y.level E d k) d k
+P09Y.level_d_decreases {E d y h : ℝ} (hd : 0 < d) (hh : 0 < h) (e : 2 * (1 + h) * y ^ 2 < E) :
+  StrictAntiOn (fun x => P09Y.level E x h) (Set.Icc d y)
+P09Y.level_gt {E d h : ℝ} (e : 2 * (1 + h) * d ^ 2 < E) : d < P09Y.level E d h
+P09Y.level_h_decreases {E d h k : ℝ} (hd : 0 < d) (hk : h < k) (e : 2 * (1 + k) * d ^ 2 < E) :
+  P09Y.level E d k < P09Y.level E d h
+P09Y.level_pos_shift {E d h : ℝ} (e : 2 * (1 + h) * d ^ 2 < E) : 0 < P09Y.level E d h + h * d
+P09Y.level_recovers {E s d h : ℝ} (hd : 0 < d) (hs : d < s) (hh : -1 < h) (e : P09Y.energy s d h = E) :
+  P09Y.level E d h = s
+P09Y.prefactor_le {d y : ℝ} (hd : 0 < d) (hy : d ≤ y) : d * Real.tanh d ≤ y * Real.tanh y
+P09Y.product_slope {d : ℝ} (hd : 0 < d) :
+  HasDerivAt (fun x => Real.cosh x * P09X.ell x) (deriv (fun x => Real.cosh x * P09X.ell x) d) d
+P09Y.radicand_pos {E d h : ℝ} (e : 2 * (1 + h) * d ^ 2 < E) : 0 < E - (1 - h ^ 2) * d ^ 2
+P09Y.rebalancing_quotient {sY dY sX dX h β : ℝ} (hp : 0 < h) (hh : h < 1) (hb : 0 ≤ β) (hd : 0 < dY) (hsY : dY < sY)
+  (hsX : dX < sX) (hy : dY < dX) (he : sY ^ 2 + dY ^ 2 - 2 * h * sY * dY = sX ^ 2 + dX ^ 2 + 2 * h * sX * dX)
+  (region : P09X.V dY ≤ P09X.U sY) : P09Y.J β sY dY (-h) < P09Y.J β sX dX h
+P09Y.s_pos {s d : ℝ} (p : P09Y.Region s d) : 0 < s
+P09Y.second_leg {E d y h β : ℝ} (p : P09Y.Region (P09Y.level E d h) d) (hp : 0 < h) (hh : h < 1) (hb : 0 ≤ β)
+  (hy : d < y) (e : 2 * (1 + h) * y ^ 2 < E) : P09Y.J β (P09Y.level E d h) d h < P09Y.J β (P09Y.level E y h) y h
+P09Y.sinh_as_tanh (x : ℝ) : Real.sinh x = Real.cosh x * Real.tanh x
+P09Y.speed_fixed {s d h : ℝ} (hs : 0 < s) (hd : 0 < d) (hp : 0 < h) :
+  P09Y.speed s d h (-(d + h * s) / (s + h * d)) 1 = 0
+P09Y.tilt_bound {E s d : ℝ} (hs : 0 < s) (hd : 0 < d) : |P09Y.tilt E s d| < 1 ↔ (s - d) ^ 2 < E ∧ E < (s + d) ^ 2
+P09Y.tilt_eq {E s d h : ℝ} (hs : 0 < s) (hd : 0 < d) (e : P09Y.energy s d h = E) : P09Y.tilt E s d = h
+P09Y.two_legs {s d x y h k β : ℝ} (p : P09Y.Region s d) (hxy : y < x) (hy : d < y) (hh : |h| < 1) (hk : k < 1)
+  (kp : 0 < k) (ht : h < k) (hb : 0 ≤ β) (he : P09Y.energy s d h = P09Y.energy x y k) : P09Y.J β s d h < P09Y.J β x y k
+P09Z.L_pos {s d h u v : ℝ} (hd : 0 < d) (hs : d < s) (hh : |h| < 1) (hv : 0 < v) (hu : v < u) (hu' : u < 1) :
+  0 < P09Z.L s d h u v
+P09Z.coeff_eq {s d h β : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) :
+  P09Z.fromLevels s d h β (Real.tanh s) (Real.tanh d) (1 / (Real.cosh s * Real.cosh d)) = P09Z.coeff β s d h
+P09Z.conversions {s d : ℝ} (hs : 0 < s) (hd : 0 < d) :
+  Real.tanh (s + d) = (Real.tanh s + Real.tanh d) / (1 + Real.tanh s * Real.tanh d) ∧
+    Real.tanh (s - d) = (Real.tanh s - Real.tanh d) / (1 - Real.tanh s * Real.tanh d) ∧
+      Real.cosh (s + d) = Real.cosh s * Real.cosh d * (1 + Real.tanh s * Real.tanh d) ∧
+        Real.cosh (s - d) = Real.cosh s * Real.cosh d * (1 - Real.tanh s * Real.tanh d)
+P09Z.d_scale {s d : ℝ} (hs : 0 < s) (h β : ℝ) :
+  P09Z.dd s d h (Real.tanh s) (Real.tanh d) (β / (Real.cosh s * Real.cosh d)) =
+    (P09Y.D₀ s d h + β * P09Y.D₁ s d) * (s / (Real.cosh s * Real.cosh d))
+P09Z.endpoint_eq {s d h β : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) (hb : 0 ≤ β) :
+  P09Z.endpointJ β s d h = P09Y.J β s d h
+P09Z.endpoint_order {sY dY sX dX h β : ℝ} (hp : 0 < h) (hh : h < 1) (hb : 0 ≤ β) (hd : 0 < dY) (hsY : dY < sY)
+  (hsX : dX < sX) (hy : dY < dX) (he : sY ^ 2 + dY ^ 2 - 2 * h * sY * dY = sX ^ 2 + dX ^ 2 + 2 * h * sX * dX)
+  (region : P09X.V dY ≤ P09X.U sY) : P09Z.endpointJ β sY dY (-h) < P09Z.endpointJ β sX dX h
+P09Z.identify {s d h β : ℝ} (p : P09Y.Region s d) (hh : |h| < 1) (hb : 0 ≤ β) : P09Z.profileJ β s d h = P09Y.J β s d h
+P09Z.logit_order {sY dY sX dX h β : ℝ} (hp : 0 < h) (hh : h < 1) (hb : 0 ≤ β) (hd : 0 < dY) (hsY : dY < sY)
+  (hsX : dX < sX) (hy : dY < dX) (he : sY ^ 2 + dY ^ 2 - 2 * h * sY * dY = sX ^ 2 + dX ^ 2 + 2 * h * sX * dX)
+  (region : P09X.V dY ≤ P09X.U sY) : P09Z.original β sY dY (-h) < P09Z.original β sX dX h
+P09Z.n_scale {s d : ℝ} (hs : 0 < s) (hd : 0 < d) (h β : ℝ) :
+  P09Z.nn s d h (Real.tanh s) (Real.tanh d) (β / (Real.cosh s * Real.cosh d)) =
+    d * Real.tanh d * (P09Y.N₀ s d h + β * P09Y.N₁ s d) * (s / (Real.cosh s * Real.cosh d))
+P09Z.original_eq {s d h β : ℝ} (hs : 0 < s) (hd : 0 < d) : P09Z.original β s d h = P09Z.endpointJ β s d h
+P09Z.product_gap {s d h u v b : ℝ} (hl : 0 < P09Z.L s d h u v) (hd : 0 < d) (hv : 0 < v) :
+  (u + P09Z.P h u v b / P09Z.L s d h u v * s * d / v) * P09Z.L s d h u v - P09Z.dd s d h u v b = P09Z.nn s d h u v b
+P09Z.product_mean {s d h u v b : ℝ} (hl : 0 < P09Z.L s d h u v) (hm : 0 < 1 - u * v) (hp : 0 < 1 + u * v) :
+  P09Z.meanF s d u v (P09Z.P h u v b / P09Z.L s d h u v) * P09Z.L s d h u v = P09Z.dd s d h u v b
+'P09M.H_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.R_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.apply_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.best_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.best_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.best_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.cardinal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.charge_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.cost_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.drift_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.entry_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.exact_readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.first_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.first_pol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.guess_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.guess_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.ipos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.list_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.list_lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.list_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.lower_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.lower_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.mass_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.mass_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.near_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.positive_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.radius_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.radius_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.readout_lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.readout_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.scores_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.soft_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.soft_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.soft_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.soft_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.tail_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.tail_member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.tail_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.tail_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.up_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.up_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.up_pol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.whole_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09M.zero_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.D_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.D_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.N_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.N_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.U_decreasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.V_gt_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.W_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.W_increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.W_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.W_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.W_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.cosh_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.cosh_sq_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.dU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.dW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.dcosh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.dsinh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.dtanh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.ell_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.ell_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.ell_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.poly_sinh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.poly_tanh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.product_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.r_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.r_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.sinh_cosh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.sinh_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.sinh_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.slope_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.slope_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.tanh_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.tanh_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09X.tanh_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.D_partial_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.D_second_decreases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.D₀_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.D₁_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.D₁_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.J_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N_partial_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N_partials_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N_second_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N₀_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N₁_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.N₁_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.beyond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dD_d' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dD_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dD_s' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dD_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dN_d_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dN_s_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dN_s_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dU_factored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dlevel_d' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dlevel_h' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.dtilt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.energy_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.first_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.first_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.level_d_decreases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.level_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.level_h_decreases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.level_pos_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.level_recovers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.prefactor_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.product_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.radicand_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.rebalancing_quotient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.s_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.second_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.sinh_as_tanh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.speed_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.tilt_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.tilt_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Y.two_legs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.L_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.coeff_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.conversions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.d_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.endpoint_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.endpoint_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.logit_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.n_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.original_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.product_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P09Z.product_mean' depends on axioms: [propext, Classical.choice, Quot.sound]

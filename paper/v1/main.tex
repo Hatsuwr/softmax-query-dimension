@@ -1,0 +1,1716 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amsthm,amssymb,booktabs,microtype}
+\usepackage{tikz}
+\usepackage[margin=0.97in,headheight=14pt]{geometry}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{163B55}
+\definecolor{sea}{HTML}{00675D}
+\definecolor{rust}{HTML}{993D14}
+\definecolor{pale}{HTML}{EBF4F3}
+\hypersetup{pdftitle={Sharp dimension bounds for continuous and linear softmax attention sketches},pdfauthor={David LaPierre},pdfsubject={Numerical analysis and machine learning},
+ colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea}
+\makeatletter
+\def\ps@articlehead{%
+ \def\@oddhead{\color{ink}\small\itshape Dimension bounds for softmax attention\hfil\normalfont\small David LaPierre}%
+ \let\@evenhead\@oddhead
+ \def\@oddfoot{\hfil\small\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{articlehead}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\allowdisplaybreaks[1]
+\newtheorem{theorem}{Theorem}
+\newtheorem*{ratioresult}{Fixed ratios of retained scores}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\nys}{Nystr\"om}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\osc}{\operatorname{osc}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\atanh}{\operatorname{arctanh}}
+\title{\vspace{-1.7em}\color{ink}Sharp dimension bounds for\\continuous and linear softmax attention sketches}
+\author{David LaPierre\\[-2pt]\small ORCID \href{https://orcid.org/0009-0008-7307-922X}{0009-0008-7307-922X}}
+\date{\normalsize 28 December 2026\enspace\textperiodcentered\enspace\href{https://github.com/Hatsuwr/softmax-query-dimension/releases/tag/v1.0.0}{Code and selected Lean proofs}\enspace\textperiodcentered\enspace\href{https://github.com/Hatsuwr/approximation-and-recovery}{Series overview}}
+\begin{document}
+\maketitle
+\begin{abstract}
+How many real coordinates of a query suffice to recover a fixed softmax attention output? For $m\ge2$ active pairs of signed axis keys and $m-1$ measurements continuous on the query sphere, we determine the minimax error at every key scale. Differences of the outputs with a midpoint readout are optimal. We locate the transition away from the antipodal bound and reduce the odd-dimensional optimum to profiles with at most three levels. At large scale the ratio of the optimal linear and continuous errors tends to $m/2$. Restricting observations to the original keys gives a different comparison. On one bank of 24 keys at error $0.15$, an unrestricted decoder needs 12 exact scores or 13 weights normalized over the retained subset. A clipped fixed ratio of scores needs all 24. We give bounds and finite codes for intermediate dimensions, a sharp three-coordinate example at width 64, and converse tests on fixed model inputs.
+\end{abstract}
+
+\section{How much of the current query is needed?}
+The logits of a softmax attention head may vary in many directions while its output barely changes. Conversely, a small number of carefully selected queries can rule out every low-dimensional linear map, whatever decoder follows it. We study these questions with the bank fixed. The cost is the number of real coordinates transmitted about a new query.
+
+For a nonempty set of visible rows $I$, keys $k_i$, values $v_i$ and biases $b_i$, write
+\begin{equation}\label{eq:model}
+       F(q,I)=\frac{\sum_{i\in I}\exp(\beta q^\top k_i+b_i)v_i}
+                     {\sum_{i\in I}\exp(\beta q^\top k_i+b_i)},\qquad \beta>0 .
+\end{equation}
+A sketch maps $q$ to a vector. The decoder can know the bank, the allowed masks and the mask in use. Unless stated otherwise its only input depending on $q$ is the vector. If several masks are tested with the same sketch, measurements cannot change with the chosen mask. Each output coordinate uses an original interval $[L,U]$ fixed by the source. We divide absolute errors by $\Delta=U-L$ and require exact recovery of constant coordinates. Vector norms without subscripts are Euclidean. We also consider how much state is needed to distinguish masks or prefixes when that information is withheld.
+
+\paragraph{Main results.}
+Sections~\ref{sec:positive}--\ref{sec:sphere} develop constructions and converse tests, including tests based on exposed rows and covariance. Section~\ref{sec:minimax} solves the problem of removing one real coordinate in a signed axis family with $m$ active and $b$ additional axes. At small scale the obstruction comes from opposite points on a sphere. Beyond a computable threshold one needs a different pair of responses. Theorems~\ref{thm:axis-scale}--\ref{thm:odd-axes} determine the exact value and Corollary~\ref{cor:axis-linear} quantifies the cost of linearity. Section~\ref{sec:intermediate} studies further reductions of the dimension. Section~\ref{sec:programs} gives a polynomial-time decoder and bounds the precision per coordinate by scaling the interpolation nodes. Section~\ref{sec:panel} tests the obstructions on fixed model inputs. Section~\ref{sec:original} compares observations from the original keys. In Example~\ref{ex:thirteen} we vary the normalization and the decoder separately, holding the bank and the target fixed.
+
+\paragraph{Relation to earlier work.}
+Continuous parameterizations are classical in nonlinear approximation \cite{dhm}. Our lower bounds use Borsuk--Ulam \cite{matousek}. We fix a single map into a real vector space. The continuity requirement is on the sphere and the readout can be arbitrary. Adaptive continuous measurements \cite{measure} give a different information model. He and Yu study compressed histories under common appends \cite{append} and streaming state with a free clock \cite{horizon}. Kim and Son \cite{kimson} bound the size of a linear cache of values with two reads for a one-dimensional query family. Here the stored bank is fixed and the bottleneck is information about the current query. Chen et al.\ \cite{sim} analyze storage under a bound on key--query similarity. Query-oblivious coresets \cite{lak,coreset} select a subset for use with the query. Their ordinary subset readout is a special case of the normalized subset model in Section~\ref{sec:original}. In a different direction, exact head fusion \cite{fusion} counts the atoms required to combine heads. Our optimization fixes the keys and values and varies the query. An optimal encoder in this setting can itself evaluate attention.
+
+\paragraph{A bound used below.}
+\begin{theorem}[Softmax oscillation {\cite[Theorem 5.1]{cohenfausti}}]\label{thm:osc}
+If two lists of logits differ by numbers with range $W$, the total variation distance between their softmax laws is at most $\tanh(W/4)$. Thus the expected value of any fixed scalar observable of range $\Delta$ changes by at most $\Delta\tanh(W/4)$.
+\end{theorem}
+Indeed $W$ is the Hilbert projective distance of the two probability vectors. We use total variation equal to half the sum of absolute probability differences. Below we refer to this inequality also for a list of block masses after taking logarithms.
+\section{When fewer query coordinates suffice}\label{sec:positive}
+
+Here \(q\) is temperature-scaled, so the logit is \(q^\top k_i+b_i\). We distinguish representing relative logits exactly from approximating the output directly.
+
+\subsection{A query map shared across heads}
+
+Suppose \(q(x)=q_0+A\phi(x)+e(x)\), with \(\norm{\phi(x)}\le R\) and \(e(x)\in\mathcal E\). Here \(\phi\) is any feature map and need not be injective. Join two keys when some permitted mask contains them both. Choose an anchor \(a\) in each connected component of this graph. For a key in that component put
+\[
+ a_i=A^\top(k_i-k_a),\qquad c_i=q_0^\top(k_i-k_a)+b_i-b_a .
+\]
+Every permitted mask lies in one component. Subtracting the anchor logit leaves the probabilities unchanged even if the anchor is absent from the mask. With \(e=0\), all \(a_i\) lie in the span of \(A^\top(k_i-k_j)\) over co-visible pairs, by summing along paths. Retain the coordinates of \(\phi(x)\) in an orthonormal basis of that span. Together with the corresponding row coefficients and \(c_i\), these give the exact relative logits. Across heads using the same \(\phi\), the sum of the spans suffices. Head-specific factors and offsets must still be stored.
+
+For an approximate implementation let \(y=C\phi(x)+\zeta\), \(\zeta\in\mathcal Z\), be the actual sketch. Use decoded logits \(b_i'{}^\top y+\widehat c_i\) and set \(r_i=a_i-C^\top b_i'\), \(\xi_i=c_i-\widehat c_i\). With \(h_{\mathcal B}(u)=\sup_{z\in\mathcal B}z^\top u\), the original minus decoded logit error on the ordered difference \(i,j\) is at most
+\[
+ R\norm{r_i-r_j}+h_{\mathcal E}(k_i-k_j)
+          +h_{-\mathcal Z}(b_i'-b_j')+|\xi_i-\xi_j|.
+\]
+This follows by expansion. The minus sign on \(\mathcal Z\) allows nonsymmetric error sets. Maximizing over ordered pairs gives an oscillation bound for Theorem~\ref{thm:osc}. A particular case uses an orthogonal projection \(\Pi\) and exact offsets, giving the term \(R\norm{(I-\Pi)A^\top(k_i-k_j)}\) for omitted features.
+
+For normalized inputs one may use \(\phi(x)=\Pi_0x/s\), \(s^2=\norm{\Pi_0x}^2/m+\epsilon_0>0\), \(\epsilon_0\ge0\), in width \(m\). The mean-centering projection for LayerNorm or the identity for RMSNorm gives \(\norm{\phi(x)}\le\sqrt m\). Fixed affine parameters can be absorbed into the map. Positional transformations, any new keys and masks joining formerly separate components require bounds for the actual transformed differences.
+
+\subsection{Positive affine moments}
+
+Fix a mask and a center \(q_0\) with its original softmax law \(p^0\), including the biases. Let \(K,v\) be its random key and scalar value, and put
+\[
+ \mu=\E K,\quad m=\E v,\quad C=\Cov(v,K),\quad
+ \Sigma=\Cov(K,K),\quad z=q-q_0 .
+\]
+Use covariance rows for scalar values. Suppose \(x_i=z^\top(k_i-\mu)\) obeys \(|x_i|\le h\le1\). The affine approximation \(A=m+Cz\) is a convex average under weights \(p_i^0(1+x_i)\), since \(\E x=0\). The residual weights \(p_i^0(e^{x_i}-1-x_i)\) are nonnegative with total \(\tau\). The exact output is \((A+\tau F_r)/(1+\tau)\) for an in-range residual average \(F_r\), arbitrary if \(\tau=0\). Hence
+\begin{equation}\label{eq:moment}
+ |F-A|\le\Delta\,\frac{\tau}{1+\tau},\qquad
+ \tau\le\frac{e^h-1-h}{h^2}\,z^\top\Sigma z.
+\end{equation}
+Use the continuous limit at \(h=0\). The series for the exponential gives the second bound term by term. When \(K-\mu\) is centrally symmetric, the odd moments vanish and \((\cosh h-1)/h^2\) suffices. Replacing \(C\) by a low-rank factorization with decoded row \(\widehat C\) adds at most \(\norm{C-\widehat C}\norm z\) to the absolute error. Clipping preserves the bound.
+
+\paragraph{Combining whole blocks.}
+For block \(b\) let \(W_b\) be its exact mass at \(q_{0b}\) and \(z_b=q-q_{0b}\). Its approximate mass \(H_b=W_b e^{z_b^\top\mu_b}\) and true mass \(H_b(1+\tau_b)\) follow by factoring out the centered exponential. Let \(H=\sum_b H_b+D_{\rm live}\) and \(T=\sum_b H_b\tau_b\). If the affine prediction in block \(b\) is implemented with absolute error at most \(e_b\), form the approximate mixture using the \(H_b\) and exact live terms, then clip it to the original union interval. It differs from the exact affine mixture by at most \(\sum_b H_be_b/H\). The true answer uses that latter mixture with mass \(H\) and an in-range residual with mass \(T\). Thus the total absolute error is at most
+\[
+                   \frac{\sum_b H_b e_b+\Delta T}{H+T}.
+\]
+Clipping before the last comparison ensures the factor \(\Delta\) is valid. The range and radius guards must remain available after discarding rows.
+
+\paragraph{A constant alternative.}
+Instead of affine readouts use the base means \(m_b\) with the same approximate masses \(H_b\). Write \(J_b=\norm{z_b}\max_{i,j\in b}\norm{k_i-k_j}\). By Jensen and Hoeffding's bounded exponential moment lemma \cite{hoeffding}, the true-to-approximate mass ratio lies in \([1,e^{J_b^2/8}]\). Thus the block-label distributions have total variation at most \(T_0=\tanh(\max_b J_b^2/32)\) by Theorem~\ref{thm:osc}. Conditional distributions within blocks differ by at most \(e_0=\max_b\tanh(J_b/4)\). Exact live rows may be treated as singleton blocks. For label laws \(P,Q\) with conditional laws \(p_b,q_b\),
+\[
+ \sum_{b,i}\min(P_b p_{bi},Q_b q_{bi})
+  \ge \sum_b\min(P_b,Q_b)\sum_i\min(p_{bi},q_{bi}).
+\]
+Thus the joint variation and normalized output error are at most \(T_0+(1-T_0)e_0\). In particular \(J_b\le1/128\) gives \(1/512+1/524288=1025/524288<0.002\). This uses relative key diameters even if the absolute key norms are large.
+
+\subsection{Projected outputs and a paid correction}
+
+If only a linear combination of heads is required, the same test can apply after that combination. Suppose heads \(h\) use aligned visible tokens and fixed output maps \(W_h\). Take a common reference logit vector \(s_0\) with law \(p_0\). Store the aggregate \(a_i=\sum_h W_h v_{hi}\) and return \(\sum_i p_{0i}a_i\). The absolute error in output coordinate \(j\) is at most
+\[
+      \sum_h\operatorname{range}_i((W_h v_{hi})_j)
+                  \tanh\bigl(\osc_i(s_{hi}-s_{0i})/4\bigr),
+\]
+where oscillation means maximum minus minimum. Expand the difference by head and use Theorem~\ref{thm:osc} with unchanged projected values. Identical laws give exact recovery of the projected output. Individual heads need not be recoverable.
+
+Alternatively, if a trusted source anchor is accessible for a block, let \(e_i=k_i-\widehat k_i\). Adding \(q^\top e_a\) to every decoded logit in that block leaves error \(q^\top(e_i-e_a)\) in the original minus decoded convention. Include uncorrected and live blocks when bounding the resulting global oscillation. The anchor need not be visible, but its storage or retrieval is an additional cost. A failed combined test calls for further recovery or abstention.
+\section{Necessary information for fixed decoders}\label{sec:linear}
+
+For the converse results absorb the inverse temperature into \(K_i=\beta k_i\), so the query ball is \(\norm q\le Q\) for logits \(q^\top K_i+b_i\). Normalize each tested nonconstant coordinate to its original interval \([0,1]\). A query sketch is the only query-dependent input to its decoder. The decoder may use arbitrary fixed data and, where specified, the visible mask. In particular these are uniform tests on the real domain. Success on a finite set of observed queries alone does not imply their hypotheses.
+
+\paragraph{Normalized exponential summaries.}
+A useful application is a bank represented by a fixed list of $p\ge1$ pivot keys $h_1,\ldots,h_p$. Suppose the output for each allowed mask has the form
+\[
+  \Psi_I\bigl(e^{\beta q^\top h_1},\ldots,e^{\beta q^\top h_p}\bigr),
+  \qquad \Psi_I(cz)=\Psi_I(z)\quad(c>0),
+\]
+with fixed $\Psi_I$. Then this is a linear query sketch with arbitrary readout of dimension at most
+\[
+  \dim\operatorname{span}\{h_j-h_1:2\le j\le p\}\ \le\ p-1 .
+\]
+Indeed, divide by the first exponential and take coordinates of $q$ on an orthonormal basis of the displayed span. Fixed biases can be absorbed into the readout. The same vector suffices for all masks using this list. If a test below forces every linear sketch to be injective on a $d$-dimensional query space, such a summary must therefore use at least $d+1$ pivots.
+
+For example, the clipped pivot-span readout in \cite[Section~2]{lpCache} forms numerator and denominator as fixed linear combinations of the pivot exponentials. Their ratio, the sign of the denominator and the clipped default on a nonpositive denominator are invariant under common positive rescaling. Sequential pivot counts \cite{lpPivot} and full-information column bounds \cite{lpColumns} control residual trace. The restriction just proved applies to either choice of fixed pivots when the readout has the displayed form. A gate with separate access to $\norm q$, a live row outside the list or a recovery path carrying further query information needs separate accounting. No restriction on arbitrary compressed memory follows from counting pivots alone.
+
+\subsection{Exposing pairs inside a single mask}
+
+For a pair tied at \(q_0\), the conditional probability of its first row at \(q_0+tz\) is \((1+e^{-t z^\top(K_i-K_l)})^{-1}\). Subtract the probability at \(q_0-tz\). The resulting hyperbolic tangent detects a query direction even when the pair cannot be presented in isolation.
+
+\begin{proposition}[Exposed pairs]\label{thm:expose}
+Fix a legal mask \(I\). Suppose \(i,l\in I\) have tied original logits at \(q_0\), \(t>0\), and \(\norm{q_0}+t\le Q\). For every unit \(z\) at both \(q_0\pm tz\), let each of these two logits exceed every outsider's by at least \(\gamma\ge0\). Let \(D_v>0\) be the absolute contrast of their original values in one normalized coordinate and put
+\[
+ L_0=(|I|-2)e^{-\gamma}/2,\qquad a=(2\eps_*+2L_0)/D_v<1 .
+\]
+If \(H_I(\mathcal L q)\) has coordinate error at most \(\eps_*\) throughout the ball with \(\mathcal L\) linear, every unit \(z\in\ker\mathcal L\) satisfies
+\[
+ |z^\top(K_i-K_l)|\le \frac{2\atanh(a)}{t}
+                         \le\frac{2a}{t(1-a^2)} .
+\]
+\end{proposition}
+\begin{proof}
+Outside probability is at most \(L_0\), so replacing the full answer by the conditional pair mean costs at most \(L_0\) at either point. The decoder sees identical sketches. Hence
+\(D_v|\tanh(t z^\top(K_i-K_l)/2)|\le2\eps_*+2L_0\).
+Invert the hyperbolic tangent and bound its derivative on \([0,a]\) by \(1/(1-a^2)\).
+\end{proof}
+
+The margins can be checked at \(q_0\). For each selected \(h\in\{i,l\}\) and outsider \(j\), require \(q_0^\top(K_h-K_j)+b_h-b_j\ge\gamma+t\norm{K_h-K_j}\). For a collection \(\mathcal E\) of admitted pairs with positive upper bounds \(B_e\) on the directional differences, form integer columns
+\[
+ u_e=\left\lfloor M(K_i-K_l)/B_e\right\rfloor,\qquad M>0,
+\]
+using coordinatewise floor. A unit null vector satisfies \(|u_e^\top z|\le M+d\), by rounding. Therefore
+\begin{equation}\label{eq:integer}
+     \sum_{e\in\mathcal E}u_eu_e^\top-|\mathcal E|(M+d)^2 I_d\succ0
+\end{equation}
+forces \(\mathcal L\) to be injective. The centers and radii may depend on the pair because a linear sketch has the same kernel everywhere. A fixed decoded softmax with keys in a proper affine subspace factors through a deficient linear sketch by subtracting a common key, even with arbitrary fixed biases and values.
+
+\subsection{How many exceptions can low affine rank require?}
+
+The next test permits some decoded keys to be arbitrary. Assume unbiased original logits and access to every pair mask within a group \(G\) of \(m\) rows, at all \(\norm q\le Q\), \(Q>0\). The decoded key of each row is fixed across these masks. Decoded pair outputs may use any fixed function of the decoded logit difference, including a softmax with fixed offsets. Fix \(h>0\). Join rows if their normalized original contrast in some coordinate is at least \(1/h\). Take \(a=2h\eps_*<1\) and \(c=2a/(1-a^2)\).
+
+Let \(\delta\) be the largest number of distinct nonneighbors of any vertex and \(b_G\) the smallest number of common neighbors of a nonadjacent pair, or \(m\) if complete. Write \(R_G\) for the number of eigenvalues of
+\[
+       \sum_{i\in G}(K_i-\bar K_G)(K_i-\bar K_G)^\top
+       \quad\text{strictly above}\quad
+       T_G=\frac{(m-1+3\delta)c^2}{2Q^2},
+\]
+where \(\bar K_G\) is the arithmetic mean.
+
+\begin{proposition}\label{prop:except}
+Suppose the uniform coordinate error is at most \(\eps_*\) and all but \(t_G\) decoded keys in \(G\) lie in one affine space of dimension at most \(r\). Then
+\[
+                     t_G\ge\max(0,\min(R_G-r,b_G)).
+\]
+The exceptions can be chosen after seeing the original rows. Bounds from disjoint groups add.
+\end{proposition}
+\begin{proof}
+Assume \(t_G<b_G\), so \(s=m-t_G>0\) rows remain and every retained nonedge still has a retained common neighbor. Project perpendicular to the retained affine directions by \(\Pi\). At every unit normal \(z\), the decoded logit difference on a retained pair agrees at \(\pm Qz\). Proposition~\ref{thm:expose} with \(q_0=0,t=Q,L_0=0\) gives \(\norm{\Pi(K_i-K_l)}\le c/Q\) on retained edges. The bound doubles on retained nonedges by the common neighbor. There are at most \(s\delta/2\) such nonedges. By the pair identity for centered scatter, the squared residual about the retained original mean is
+\[
+ \frac1s\sum_{i<l\ \mathrm{retained}}\norm{\Pi(K_i-K_l)}^2
+               \le (s-1+3\delta)c^2/(2Q^2)\le T_G .
+\]
+Add the \(t_G\) directions from that mean to the original exception keys. This affine space fits the exceptions exactly and cannot increase the retained residual. If \(R_G>r+t_G\), some unit direction in the span of the \(R_G\) eigenvectors is normal to this enlarged space. Its centered squared residual alone exceeds \(T_G\), a contradiction.
+\end{proof}
+
+\paragraph{A test using only adjacent pairs.}
+A second test drops the common-neighbor requirement. Use any collection \(\mathcal E\) of permitted pair masks in \(G\), for example just adjacent two-position windows. For each pair take its largest normalized coordinate contrast \(D_v>2\eps_*\), omitting pairs without one. Use \(B_e=2a_e/(Q(1-a_e^2))\), \(a_e=2\eps_*/D_v\), in \eqref{eq:integer}. If the shifted matrix on the left has \(J_G\) positive eigenvalues, then
+\begin{equation}\label{eq:adj}
+                      t_G\ge\max(0,J_G-r).
+\end{equation}
+Indeed the affine hull of \emph{all} the decoded keys has dimension at most \(r+t_G\). For a unit vector normal to it, the decoded difference on each permitted pair agrees at opposite points of the ball. The proof of Proposition~\ref{thm:expose} with zero center applies to this direction. Hence the rounded form is nonpositive on the normal space. If \(J_G>r+t_G\), the positive eigenspace would contain a nonzero normal vector. When both tests apply, take their maximum within each group before summing.
+
+\subsection{State needed to identify a prefix}
+
+\begin{theorem}\label{thm:evict}
+Let \(\mathcal U\) be a nested family of nonempty prefixes. Suppose every two distinct prefixes admit a common query and coordinate at which the original outputs differ by more than \(2\eps_*\). If the only prefix-dependent information is the intersection of the prefix with a fixed retained set \(R_0\) and one of \(B\) messages chosen before the query, then accuracy \(\eps_*\) requires
+\[
+            |\mathcal U|\le B(1+|R_0|).
+\]
+When every retained intersection must be nonempty, \(B|R_0|\) suffices as the upper bound on \(|\mathcal U|\).
+\end{theorem}
+\begin{proof}
+Two identical states force identical decoded answers at the separating query. Thus all states are distinct. The nested intersections form a chain with distinct sizes from 0 to \(|R_0|\), or from 1 to \(|R_0|\) under nonemptiness. Multiply by the number of messages.
+\end{proof}
+
+For \(B=1\) and all \(n\) nonempty prefixes with nonempty retained intersections, all \(n\) rows must be retained. Giving the prefix length for free, using history-dependent retention or supplying additional recurrent state changes this information model. The counting argument alone does not bound cache size in those models.
+\section{Lower bounds for continuous query sketches}\label{sec:sphere}
+
+Following the continuous-parameter approach to nonlinear widths \cite{dhm}, we replace a common null direction by a common sphere. Let \(U\) be a \(k\)-dimensional test subspace, \(k\ge1\). Suppose the sphere \(q_0+Rz\), \(z\in U,\ \norm z=1\), \(R>0\), is allowed. By Borsuk--Ulam \cite{matousek}, any sketch continuous on that sphere into fewer than \(k\) real coordinates has equal values at \(q_0\pm Rz\) for some unit \(z\). If the same sketch supplies several masks, all their fixed readouts collide there. No continuity is required of the readouts. Accurate answers therefore force each tested original contrast between these antipodes to be at most \(2\eps\) for coordinate tolerance \(\eps\).
+
+For example, when actual pair masks are allowed and the original biases vanish, the sphere centered at zero gives the pair bound of Proposition~\ref{thm:expose} at this one direction for every pair, with \(L_0=0,t=R\). Thus \eqref{eq:integer} can also prove full dimension for continuous sketches under those assumptions. Exposures centered at different queries in one full mask do not supply the same argument.
+
+\subsection{A matrix test from covariance rows}
+
+First use the sphere centered at zero and unbiased logits. For each tested mask and scalar coordinate, indexed together by \(c\), let \(p^0\) be the uniform law on its mask. With keys projected onto \(U\), use the covariance row \(C_c=\Cov_{p^0}(v,K)\), key covariance \(\Sigma_c\), variance \(s_c^2=\Var_{p^0}(v)\) and a bound \(D_c\) on the key diameter. Set
+\[
+ H_c=RD_c,\qquad u_c\ge\sinh(H_c)/H_c-1,\qquad
+ A_c=\frac{2\eps\cosh^2(H_c/2)}{R(2+u_c)},\qquad
+ \beta_c=\frac{u_c s_c}{2+u_c},
+\]
+using the continuous limit at zero. Write \(C\) for the matrix stacking the \(C_c\).
+
+\begin{proposition}\label{prop:cov}
+Every collision direction \(z\) satisfies
+\begin{equation}\label{eq:cov}
+          |C_c z|\le A_c+\beta_c\sqrt{z^\top\Sigma_c z}
+          \qquad\text{for every }c .
+\end{equation}
+The sketch must have dimension at least \(k\) if, for some \(\tau_c>0\), the following form is positive definite on \(U\).
+\[
+ C^\top C-
+ \sum_c(1+1/\tau_c)\beta_c^2\Sigma_c
+          -\left(\sum_c(1+\tau_c)A_c^2\right)I .
+\]
+\end{proposition}
+\begin{proof}
+Suppress \(c\), write \(a_i=z^\top K_i\), \(Z_\pm=\E_{p^0} e^{\pm R a_i}\) and \(g=Z_+ Z_-\). For two independent draws \(i,j\) from \(p^0\), expansion and index interchange give
+\[
+ F(Rz)-F(-Rz)=
+    \frac{\E_{i,j}[(v_i-v_j)\sinh(R(a_i-a_j))]}{g}.
+\]
+For \(|t|\le H\) the ratio \(\sinh(t)/t\) lies between 1 and \(1+u\). Approximating \(\sinh(t)\) by \((1+u/2)t\) costs at most \((u/2)|t|\). The two-draw expectations of \((v_i-v_j)(a_i-a_j)\), \((v_i-v_j)^2\) and \((a_i-a_j)^2\) are \(2C_c z,\ 2s_c^2\) and \(2z^\top\Sigma_c z\), respectively. Cauchy--Schwarz bounds the difference between the numerator and \(R(2+u)C_c z\) by \(uRs_c\sqrt{z^\top\Sigma_c z}\).
+
+For \(0<A\le X\le B\) use \(X+AB/X\le A+B\) and arithmetic--geometric mean to get \((\E X)(\E X^{-1})\le(A+B)^2/(4AB)\). Apply this to \(X=e^{R a_i}\), whose extremal ratio is at most \(e^H\). It gives \(g\le h_0=\cosh^2(H/2)\). The contrast at the collision is at most \(2\eps\), proving \eqref{eq:cov}. Apply \((a+b)^2\le(1+\tau_c)a^2+(1+1/\tau_c)b^2\) and sum. The unit collision vector would make the displayed form nonpositive.
+\end{proof}
+
+A variance-sensitive alternative comes from
+\[
+ g-1=\E_{i,j}[\cosh(R(a_i-a_j))-1]
+ \le k_0 z^\top\Sigma_c z,\qquad
+ k_0=R^2\left(\frac{\sinh(H/2)}{H/2}\right)^2 .
+\]
+Use monotonicity of \((\cosh t-1)/t^2\) for \(t\ge0\) and the two-draw variance identity. Then \(g^2\le\min(h_0^2,1+(1+h_0)k_0 z^\top\Sigma_c z)\). In the squared bound for each row, one may replace \(h_0^2\) in \(A_c^2\) by a fixed convex combination of these two upper bounds. This still yields a quadratic form on unit directions.
+
+\paragraph{Combining outputs on one mask.}
+Three refinements specify the computations in Section~\ref{sec:panel}. First, any linear combination of the normalized values with coefficient \(\ell_1\) norm at most one still has error at most \(\eps\). The proof of \eqref{eq:cov} only needs this error and the actual scalar variance. Each squared inequality can also have any positive weight. In particular one may use more tests than basis vectors.
+
+Second, for \(\ell\) simultaneous coordinates on a mask, let \(C_g\) be their covariance rows, \(S_g\) the covariance of their value vector and \(L_g\) an upper bound for its largest eigenvalue. The key covariance \(\Sigma_g\) and constants \(A_g,u_g\) are common within the mask. Apply the remainder estimate in the proof to a unit linear combination in the direction of \(C_gz\) if nonzero. Its variance is at most \(L_g\) and its collision contrast at most \(2\sqrt\ell\,\eps\). Thus
+\[
+ \norm{C_gz}\le\sqrt\ell\, A_g+
+             \frac{u_g\sqrt{L_g}}{2+u_g}\sqrt{z^\top\Sigma_g z}.
+\]
+Square with the same inequality and sum over groups. The direction must be common to all of them.
+
+Third, the same arguments hold at a fixed center \(q_0\) after replacing the uniform distribution by the softmax law there. One may substitute positive rational masses if the original unnormalized masses, up to a common factor, are within a factor \(1\pm\eta\) of the substitutes, \(0\le\eta\le1/2\). This ratio bound survives any common exponential tilt before normalization. In fact, for ratio \(Y\) under the tilted substitute law, total variation is
+\(\E|Y-\E Y|/(2\E Y)\le\eta/(2(1-\eta))\le\eta\),
+using the standard deviation bound for an interval of length \(2\eta\). Compute covariances under the substitute law and increase \(\eps\) by \(\eta\) on the original unit ranges.
+
+\subsection{A projected readout at a nonzero center}
+
+Use the actual base law at \(q_0\), including fixed biases. Let \(K_i^U\) be the projected keys, of diameter \(D>0\) and covariance at least \(\lambda I\) on \(U\). Suppose the normalized value vectors satisfy
+\[
+ L v_i=K_i^U+c+e_i,\qquad \norm{e_i}\le\eta,\qquad
+ \norm{L}_{\infty\to2}\le M.
+\]
+
+\begin{proposition}\label{prop:tilt}
+If
+\[
+              M\eps<(2\lambda/D-\eta)\tanh(RD/2),
+\]
+a continuous sketch accurate on the sphere requires at least \(\dim U\) coordinates.
+\end{proposition}
+\begin{proof}
+At a collision let \(a_i=z^\top K_i^U\) and tilt the base probabilities by \(e^{\pm t a_i}\), with normalizers \(Z_\pm(t)\). For \(t\ge0\), \(g(t)=Z_+(t)Z_-(t)\le\cosh^2(tD/2)\) as before. The derivative of the scalar mean under tilt by \(e^{t a_i}\) is the tilted variance, by differentiation. Thus the derivative of the difference of the two means is the sum of the variances. In their two-draw formula the factors satisfy
+\[
+ \frac{e^{t(a_i+a_j)}}{Z_+(t)^2}+\frac{e^{-t(a_i+a_j)}}{Z_-(t)^2}
+                           \ge\frac{2}{g(t)} .
+\]
+The derivative is at least \(2\lambda/g(t)\). Integrating from 0 to \(R\) gives a mean difference at least \((4\lambda/D)\tanh(RD/2)\). The endpoint logit oscillation between the two laws is at most \(2RD\). Theorem~\ref{thm:osc} therefore limits the contrast from the residuals \(z^\top e_i\in[-\eta,\eta]\) to \(2\eta\tanh(RD/2)\). The common \(c\) cancels. But the projected contrast after applying \(L\) to the original mean difference is at most \(2M\eps\) by the collision, contradicting the hypothesis.
+\end{proof}
+\section{Exact minimax error in an axis family}\label{sec:minimax}
+We next compute a minimax value, including an attaining readout. Let $m\ge2$ and $b\ge0$ be integers. Put $r=m^{-1/2}$ and fix a key scale $a>0$. Take the first $m$ axes to be active and the last $b$ inactive. Use $2(m+b)$ keys $\pm a e_j$ in $\mathbb R^{m+b}$, one pair on every axis. For each of $m$ active output coordinates $h$ use values $1,0$ on its own pair and $1/2$ elsewhere. There is one full mask, zero bias, ordinary dot scores, and the unit-ball query domain. With $D(q)=2\sum_{j=1}^{m+b}\cosh(aq_j)$, the true output is $F_h(q)=1/2+\sinh(aq_h)/D(q)$.
+
+\begin{theorem}[Exact minimax coordinate error]\label{thm:minimax}
+Suppose
+\begin{equation}\label{eq:axis-scale}
+ \frac ar \sinh(a)\left(1+\frac{\cosh a}{m+b}\right)\le\cosh(ar).
+\end{equation}
+In particular it suffices that $0<a\le(4m)^{-1/4}$.
+Among real query sketches into $\mathbb R^{m-1}$ that are continuous on the unit sphere, with arbitrary fixed downstream readouts and no other query-dependent input, the minimum possible supremum coordinate error on the full unit ball is
+\[
+ E_*=\frac{\sinh(ar)}{D_*},\qquad D_*=2(b+m\cosh(ar)).
+\]
+The linear difference sketch $u_i=q_i-q_m$ for $i<m$ attains the minimum with real affine decoder
+\[
+ \widetilde F_h=\frac12+\frac{a\cosh(ar)}{D_*}(u_h-\overline u),
+ \qquad u_m=0,\quad \overline u=m^{-1}\sum_{i=1}^m u_i .
+\]
+\end{theorem}
+\begin{proof}
+For the lower bound, restrict to the unit sphere on the active axes. A Borsuk--Ulam collision $q,-q$ exists for any sketch into fewer than $m$ real coordinates. On an axis with $x=\max_{j\le m}|q_j|\ge r$, the absolute displacement of the true output from $1/2$ is at least
+\[
+ \frac{\sinh(ax)}{2(b+m\cosh(ax))}\ge E_*.
+\]
+The denominator bound follows from $q_j=0$ on inactive axes, and the ratio is increasing since the sign of its derivative is that of $b\cosh(ax)+m$. The true displacements are opposite at the collided inputs. Thus error at least $E_*$ is unavoidable.
+
+For the upper bound let $q^0$ equal $r$ on the active axes and zero elsewhere. Put $\overline q=m^{-1}\sum_{j\le m}q_j$ and $w=a(r-\overline q)\ge0$ by Cauchy--Schwarz. Write $t=aq^0$ and $v=a(q-q^0)$. Since $\norm{q^0}=1$, we have $\sum_jv_j^2\le2a^2(1-\overline q/r)=2(a/r)w$. The segment from $t_j$ to $t_j+v_j$ lies in $[-a,a]$. Taylor's theorem bounds the absolute first-order remainder for $\sinh$ by $\frac12\sinh(a)v_j^2$. The corresponding remainder for $\cosh$ lies in $[0,\frac12\cosh(a)v_j^2]$. Thus
+\[
+ D(q)-D_*=-2m\sinh(ar)w+R,\qquad
+ 0\le R\le2(a/r)\cosh(a)w.
+\]
+The terms oppose each other. Since $m\sinh(ar)\le mar\cosh(ar)\le(a/r)\cosh a$, we obtain $|D(q)-D_*|\le2(a/r)\cosh(a)w$.
+
+Now $u_h-\overline u=q_h-\overline q$, $D(q)\ge2(m+b)$ and $|\sinh(aq_h)|\le\sinh a$. Substituting gives
+\[
+ \begin{aligned}
+ D_*(F_h-\widetilde F_h)
+ &\le \sinh(ar)-\cosh(ar)w+\tfrac12\sinh(a)v_h^2
+             +\frac{|D_*-D(q)|}{D(q)}\sinh a \\
+ &\le \sinh(ar)+
+ \left[\frac ar\sinh(a)\left(1+\frac{\cosh a}{m+b}\right)-\cosh(ar)\right]w\\
+ &\le \sinh(ar).
+ \end{aligned}
+\]
+Apply the same estimate to $-q$ for the reverse inequality. Equality holds at $\pm q^0$, where the sketch vanishes.
+
+To check the simpler range, $a^2\le r/2$ gives $a<3/5$ since $m\ge2$. In the cosh series the ratios of successive terms after the quadratic term are at most $3/100$. Hence $\cosh a<6/5$. Using $\sinh a\le a\cosh a$, the left side of \eqref{eq:axis-scale} is at most $(1/2)(6/5)(1+3/5)=24/25$.
+\end{proof}
+The sufficient range need not be sharp. For $m=2$, $b=0$ and $q=(r,-r)$ the decoder multiplies the true displacement by $ar\coth(ar)>2$ when $ar\ge2$, so its error then exceeds $E_*$.
+
+\subsection{The scale threshold and the exact error in even dimension}
+\label{sec:axis-scale}
+
+The preceding linear sketch is particularly simple to evaluate. If we allow a nonlinear sketch, we can determine exactly when its error target $E_*$ is attainable. The distinction already matters with two active axes and no inactive ones. At every scale the target is attainable in that case, even when the preceding affine readout fails.
+
+Keep the bank, mask and information model of Theorem~\ref{thm:minimax}. Let $\mathcal E$ be the infimum of the worst coordinate error among the indicated sketches and readouts, now with any $a>0$. Write
+\[
+ T=\frac{a}{\sqrt m},\qquad
+ R(s,d)=\frac{\sinh s\cosh d}{2(b+m\cosh s\cosh d)},\qquad
+ M=\max_{\substack{s^2+d^2=T^2\\s\ge d\ge0}}R(s,d).
+\]
+In particular $E_*=R(T,0)$.
+
+\begin{theorem}[Scale threshold and even-dimensional minimax error]\label{thm:axis-scale}
+For every $m\ge2$ and $b\ge0$,
+\[
+ E_*\le\mathcal E\le M,\qquad
+ \mathcal E=E_*
+ \quad\Longleftrightarrow\quad
+ b(T\sinh T-\cosh T)\le m.
+\]
+For even $m$, $\mathcal E=M$ at every scale. In each equality case the infimum is attained. The maximizing $d$ is zero under the displayed condition and otherwise is the unique interior critical point.
+\end{theorem}
+
+In particular, $E_*$ is optimal at all scales for $b=0$, and for every $b$ whenever $T\tanh T\le1$. For $b>0$ there is one transition, since $T\sinh T-\cosh T$ increases from $-1$ to infinity. The upper construction uses differences of the actual outputs. It establishes what can pass through $m-1$ real coordinates without imposing a computational budget on the encoder.
+
+\begin{proof}
+Write
+\[
+ y_i(q)=2F_i(q)-1
+       =\frac{\sinh(aq_i)}{\sum_{j=1}^{m+b}\cosh(aq_j)},\qquad 1\le i\le m.
+\]
+The antipodal lower bound $E_*$ in Theorem~\ref{thm:minimax} used no scale restriction.
+
+\paragraph{The upper sketch.}
+Transmit $y_i-y_m$ for $i<m$. This map is continuous on the ball. On each nonempty fiber return, in each coordinate, the midpoint of the largest and smallest true $F_i$ on that fiber. Both extrema exist by compactness. Any two response vectors $y$ in the same fiber differ by a common scalar in all coordinates. It suffices to bound that scalar in absolute value by $4M$, since changing from $y$ to $F$ and then taking the midpoint each contribute a factor $1/2$.
+
+We can realize every $y$ using only active logits. Indeed, if $L_0$ is the denominator $\sum_j\cosh(aq_j)$ in $y$, then
+\[
+ b/L_0+\sum_{i=1}^m\sqrt{L_0^{-2}+y_i^2}\le1.
+\]
+As a function of $L>0$ this left side decreases strictly from infinity, so equality holds at some $L\le L_0$. The active logits $p_i=\operatorname{arsinh}(Ly_i)$ then satisfy $\sum_i p_i^2\le a^2$ and $L=b+\sum_i\cosh p_i$. Taking zero inactive logits gives the same $y$.
+
+\paragraph{Two responses in one fiber.}
+Represent their active logits by $p$ and $-v$. Write $\lambda,\mu$ for the reciprocals of their respective denominators. Order the responses so the common difference $c$ is positive, omitting the trivial zero case. By interchanging and negating both queries if necessary, we may assume $\lambda\ge\mu$. Put
+\[
+ c=\lambda\sinh p_i+\mu\sinh v_i,\qquad
+ D_i=\lambda\cosh p_i+\mu\cosh v_i>c,\qquad
+ \sum_iD_i=2-b(\lambda+\mu).
+\]
+Define $s_i=(p_i+v_i)/2$, $h_i=(p_i-v_i)/2$ and $x=\frac12\log(\lambda/\mu)\ge0$. Expanding $(D_i+c)/(D_i-c)$ gives
+\[
+ u_i:=\atanh(c/D_i)
+ =s_i+\tfrac12\bigl(\log\cosh(h_i+x)-\log\cosh(h_i-x)\bigr).
+\]
+By convexity of $\log\cosh$, the term added to $s_i$ is at most $x\tanh(h_i+x)$. Furthermore
+\[
+ \tanh(h_i+x)
+ =\frac{\lambda e^{p_i}-\mu e^{v_i}}{\lambda e^{p_i}+\mu e^{v_i}}
+ \le\frac{\lambda\cosh p_i-\mu\cosh v_i}{c},
+\]
+since the difference of the cross products is $\lambda^2-\mu^2\ge0$. Consequently
+\[
+ \sum_i(u_i-s_i)\le -\frac{xb}{c}(\lambda-\mu)\le0.
+\]
+This estimate lets us compare the responses even when their denominators differ.
+
+
+\paragraph{Reduction to two scalar parameters.}
+Set $z=c/(\lambda+\mu)$ and define $k_i$ by
+\[
+ \sinh k_i=\frac{2\sqrt{\lambda\mu}}{\lambda+\mu}\sinh h_i ,
+ \qquad |k_i|\le|h_i|.
+\]
+Since $D_i^2-c^2=(\lambda+\mu)^2+4\lambda\mu\sinh^2 h_i$, we have
+\[
+ u_i=f(k_i^2),\qquad \frac{D_i}{\lambda+\mu}=g(k_i^2),\qquad
+ f(H)=\operatorname{arsinh}\frac{z}{\cosh\sqrt H},\qquad
+ g(H)=\sqrt{z^2+\cosh^2\sqrt H}.
+\]
+Both functions are convex on $H\ge0$. Indeed for $h=\sqrt H>0$,
+\[
+ f'(H)=-\frac12\tanh(f(H))\frac{\tanh h}{h},\qquad
+ g'(H)=\frac12\frac{\sinh h}{h}\frac{1}{\cosh(f(H))}.
+\]
+The two positive factors in $-f'$ decrease and those in $g'$ increase, since $f$ decreases, $\tanh h/h$ decreases and $\sinh h/h$ increases. The derivatives have finite limits at zero.
+
+Use bars for averages over the active axes. Set $d^2=\overline{k^2}$, $s=f(d^2)>0$. Jensen's inequality and the comparison $0<\bar u\le\bar s$ give
+\[
+ s^2+d^2\le(\bar u)^2+\overline{k^2}
+ \le\overline{s^2}+\overline{h^2}
+ =\frac{\norm p^2+\norm v^2}{2m}\le T^2 .
+\]
+Here $\overline{s^2}$ denotes the mean of the $s_i^2$. Another application of Jensen gives
+\[
+ c=\frac{2z}{b+\sum_i g(k_i^2)}
+ \le\frac{2z}{b+m g(d^2)}
+ =4R(s,d).
+\]
+For $d>s$ interchanging $s,d$ increases the numerator with no change in denominator. Increasing $s$ at fixed $d$ then brings the squared radius to $T^2$ without decreasing the ratio. Thus $c\le4M$.
+
+\paragraph{A lower bound from sorted responses.}
+Suppose one active unit query, with inactive coordinates zero, gives positive $y$ entries in decreasing order $w_1\ge\cdots\ge w_m>0$. We claim that
+\begin{equation}\label{eq:axis-witness}
+ w_j+w_{m+1-j}\ge C\quad(1\le j\le m)
+ \quad\Longrightarrow\quad \mathcal E\ge C/4 .
+\end{equation}
+We will construct a continuous map from a sphere to the active query sphere so that opposite parameters give responses separated by at least $C$ in some $y$ coordinate. The two queries themselves need not be opposite.
+
+First, for any nonzero vector $v$ whose sorted absolute entries are bounded termwise by $w$, choose $L>0$ by
+\[
+ \sum_i\operatorname{arsinh}^2(Lv_i)=a^2.
+\]
+The solution exists, is unique and depends continuously on $v$ by strict increase and continuity. Take $q_i=\operatorname{arsinh}(Lv_i)/a$ on the active axes and zero elsewhere. If $L_0$ is the denominator of the witness $w$, its unit norm gives $L\ge L_0$. Hence
+\[
+ b/L+\sum_i\sqrt{L^{-2}+v_i^2}
+ \le b/L_0+\sum_i\sqrt{L_0^{-2}+w_i^2}=1 .
+\]
+Thus $y(q)$ is $v$ times a common factor at least one.
+
+
+To assign such vectors continuously to parameters $\xi\in S^{m-1}$, set
+\[
+ r_i(\xi)=(i+1)\max(\xi_i,0)+\max(-\xi_i,0),\qquad 1\le i\le m.
+\]
+For nonzero $\xi_i$ the ratios $r_i(\xi)/r_i(-\xi)$ are distinct, being either $i+1$ or $1/(i+1)$. Choose a maximal element among the pairs $(r_i(\xi),r_i(-\xi))$ in the coordinatewise order. Its two entries are positive, and every other pair is strictly smaller in at least one entry. Compactness supplies a single $\delta>0$ such that for every $\xi$ some $i$ satisfies
+\[
+ |\xi_i|>\delta,\qquad
+ \max\{r_i(\xi)-r_j(\xi), r_i(-\xi)-r_j(-\xi)\}>\delta
+ \quad(j\ne i).
+\]
+Indeed, the maximum over $i$ of the minimum of these finitely many continuous margins is positive everywhere.
+
+Write $\chi(t)=\max(0,\min(1,1+t))$ and interpolate $w_j$ linearly between integers to obtain a nonincreasing function $W$ on $[1,m]$. Define
+\[
+ R_i(\xi)=1+\sum_{j\ne i}\chi\left(\frac{r_j(\xi)-r_i(\xi)}{\delta}\right),
+ \qquad
+ v_i(\xi)=\max(-1,\min(1,\xi_i/\delta))\,W(R_i(\xi)).
+\]
+These functions are continuous. In decreasing order of $r_i(\xi)$ the index at position $j$ has $R_i(\xi)\ge j$, so $|v_i(\xi)|\le w_j$. Thus sorting the absolute entries of $v$ gives the required termwise bounds. At the selected $i$, each $j\ne i$ contributes zero to at least one of the two rank sums. Hence $R_i(\xi)+R_i(-\xi)\le m+1$. The two selected entries have opposite signs, and
+\[
+ |v_i(\xi)-v_i(-\xi)|
+ = W(R_i(\xi))+W(R_i(-\xi))\ge C
+\]
+by monotonicity and the linearly interpolated complementary inequalities. In particular $v(\xi)$ never vanishes. The preceding construction therefore supplies a continuous map $\xi\mapsto q(\xi)$ to the active sphere that preserves or increases this separation in the $y$ coordinates.
+
+Compose any admissible sketch with $q(\xi)$. Borsuk--Ulam gives two opposite parameters with the same code. Their true $F_i$ values differ by at least $C/2$ in the selected coordinate, so one error is at least $C/4$. This proves \eqref{eq:axis-witness}.
+
+
+\paragraph{The maximum and its attainment for even $m$.}
+Set $s=\sqrt{T^2-d^2}$, $0\le d\le T/\sqrt2$. Differentiating $R(s,d)$ with respect to $d^2$ gives the sign of
+\[
+ \frac{b\cosh s}{\cosh d}
+ \left(s\tanh s\,\frac{\tanh d}{d}-1\right)-m,
+\]
+where $\tanh d/d$ has limiting value one. The prefactor is nonincreasing, and the bracket strictly decreases to $\tanh^2(T/\sqrt2)-1<0$. Thus $d=0$ maximizes $R$ when $b(T\sinh T-\cosh T)\le m$. Otherwise there is a unique interior maximum. In both cases $s>d$.
+
+For even $m$ use $m/2$ active logits $s+d$ and $m/2$ logits $s-d$ at the maximizing parameters, with zero inactive logits. Their squared length is $mT^2=a^2$, so the query has unit norm. The two positive response levels add up to
+\[
+ \frac{\sinh(s+d)+\sinh(s-d)}{b+m\cosh s\cosh d}=4R(s,d).
+\]
+All complementary sums have this value, proving $\mathcal E\ge M$ by \eqref{eq:axis-witness}.
+
+\paragraph{Strict increase beyond the threshold for odd $m$.}
+It suffices to vary two active logits. Write $H=d^2$ and $s=\operatorname{arsinh}(\sinh w/\cosh d)$. Use logits $s+d,s-d$ and $m-2$ copies of $w$, taking $w=w(H)$ near $T$ so that
+\[
+ 2s^2+2H+(m-2)w^2=mT^2 .
+\]
+The derivative of the left side in $w$ at $H=0,w=T$ is $2mT>0$, so the implicit function theorem applies, using the power series of $\cosh\sqrt H$ at zero. For small positive $H$ all logits are positive. The mean of $\sinh(s+d)$ and $\sinh(s-d)$ is $\sinh w$, so \eqref{eq:axis-witness} gives
+\[
+ \mathcal E\ge L(H):=
+ \frac{\sinh w}{2\left(b+2\sqrt{\sinh^2w+\cosh^2d}+(m-2)\cosh w\right)} .
+\]
+Here $L(0)=E_*$. Since the partial derivative of $s$ in $H$ at fixed $w=T$ and $H=0$ is $-\tanh T/2$, differentiation yields
+\[
+ w'(0)=\frac{T\tanh T-1}{mT},\qquad
+ L'(0)=\frac{b(T\sinh T-\cosh T)-m}{2mT(b+m\cosh T)^2}.
+\]
+A positive derivative gives $\mathcal E>E_*$, proving the converse also for odd $m$.
+\end{proof}
+
+
+\subsection{Two profiles and a sufficient condition for optimality}\label{sec:two-profile}
+
+Let $\mathcal K$ consist of all nonnegative responses $y$ attainable on the ball, in nonincreasing order. This compact set is downward closed among sorted vectors. Decreasing absolute coordinates preserves the denominator inequality in the upper sketch proof. Solving its equality can only decrease the denominator and hence the required norm. Signs and permutations of active coordinates are free. Set
+\[
+ C_2=\max_{U,V\in\mathcal K}\min_{1\le i\le m}(U_i+V_{m+1-i}).
+\]
+This finite-dimensional optimization has no unknown encoder or decoder. We first give a sufficient condition for its value to determine the minimax error. In Section~\ref{sec:odd-axes} we prove that the required profiles always exist for odd $m$.
+
+\begin{theorem}[Two response profiles]\label{thm:two-profile}
+The best readout of the output differences has worst error $C_2/4$.
+It is optimal among all admissible sketches if a maximizing pair can be ordered so that
+\begin{equation}\label{eq:extra-rank}
+ U_i+U_{m-i}\ge C_2\qquad(1\le i<m).
+\end{equation}
+In particular $\mathcal E=C_2/4$ at all scales for $m=3,5$ and every even $m$.
+\end{theorem}
+\begin{proof}
+For a collision of the differences, let $c$ be the absolute shift. The two absolute coordinates at each index sum to at least $c$. Sorting them into $U,V$ gives $U_i+V_{m+1-i}\ge c$ since the sets of coordinates bounded by these entries have sizes at least $m+1-i$ and $i$ and hence intersect. Conversely, for a maximizing pair, trim $U_i$ to $\min(U_i,C_2)$ and take the other response to be this vector minus $C_2$ in every coordinate. Its absolute entries are bounded by the reversal of $V$. These are two attainable responses with the same differences. The midpoint rule therefore gives exactly the claimed error. For even $m$ this rule was already shown optimal.
+
+Suppose \eqref{eq:extra-rank} holds. First assume both profiles positive. Modify the construction in \eqref{eq:axis-witness}. Write $W_j=\min(U_j,V_j)$. In $R_i$ use denominator $\delta/2$, keeping the original margin $\delta$ and sign factor. Let $\eta=\delta/(2(m+1))$. Use profile $U$ for $\xi_m\ge0$ and $V$ for $\xi_m\le-\eta$ in place of $w$. On $[-\eta,0]$ interpolate linearly from $V$ to $W$ to $U$, passing through $W$ at $-\eta/2$. Interpolate in the rank variable as before. Every intermediate profile is dominated by $U$ or $V$. The radial construction still works for a ball witness since the defining sum of squares at its denominator is at most $a^2$.
+
+For $|\xi_m|\ge\eta$ the two profiles are $U,V$ and the rank sum at the selected index is at most $m+1$. Otherwise that index differs from $m$. Its priorities are both greater than $\delta$ while those of $m$ are at most $\delta/2$. Thus $m$ contributes zero to both rank sums and their total is at most $m$. One profile is $U$ and the other dominates $W$. Now
+\[
+ U_i+W_{m-i}\ge C_2\qquad(1\le i<m)
+\]
+by \eqref{eq:extra-rank} and the cross inequalities. Linear interpolation gives the same separation for fractional ranks. Applying Borsuk--Ulam as before proves the lower bound. If entries vanish, approximate each witness by ball queries with positive active coordinates, after placing its logits in sorted order. Both sets of inequalities persist with $C_2-o(1)$, which suffices.
+
+Finally, for $m=3,5$, if $U_i+U_{m-i}<C_2$ for some $1\le i\le\lfloor m/2\rfloor$, then for every $1\le j\le\lfloor m/2\rfloor$ we have $|j-i|\le1$. Hence
+\[
+ V_j+V_{m-j}\ge 2C_2-U_{m+1-j}-U_{j+1}
+ \ge 2C_2-U_{m-i}-U_i>C_2 .
+\]
+We may interchange the profiles.
+\end{proof}
+
+The equality cases in the upper bound will also be useful. When $C_2=4M$, take any collision attaining shift $C_2$, with the notation of Theorem~\ref{thm:axis-scale}. The radius constraint is tight since $R$ strictly increases with $s$ at fixed $d$. Strict convexity of $g$ makes every $k_i^2=d^2$. Equality in the energy bound forces $s_i=s$, $|h_i|=d$ and both logit norms equal to $a$. The squared norms differ by $4s\sum_i h_i$, so if $d>0$ the two signs must occur equally often. If $d=0$ both logit lists are constant at $T$. In particular, for odd $m$ above the scale threshold,
+\[
+               E_*<\mathcal E\le C_2/4<M .
+\]
+
+\paragraph{Why use two profiles?}
+For $m=5$, $b=10$ and $T=3/2$, the optimal error is strictly above $e=4899/100000$, but \eqref{eq:axis-witness} alone never gives a bound as high as $e$. We give the details of a small finite calculation so it can be checked using only integer arithmetic.
+
+For the lower bound use two logit vectors, with zero inactive entries. In units of $10^{-8}$ their active parts are
+\begin{gather*}
+ (185672420,185672420,120487211,120487211,120487211),\\
+ (101020006,101020006,175204562,175204562,175204562).
+\end{gather*}
+Both squared norms are below $45/4$ after scaling. Their positive responses sum coordinatewise to more than $4e$, so Theorem~\ref{thm:two-profile} applies.
+
+For one profile, trim the two complementary pairs to the same sum $C$ and the middle entry to $C/2$, using downward closure. After trimming, let the hyperbolic sine of the middle logit be $z$. Write each pair of nonnegative logits as $s_j\pm d_j$ with $d_j\ge0$, so $\sinh s_j\cosh d_j=z$. Replacing both $d_j^2$ by their mean $d^2$ and putting $s=f(d^2)$ preserves $z$. It can only decrease the squared norm and denominator by convexity of $f^2$ and $g$ in Theorem~\ref{thm:axis-scale}. Thus $C/4$ is bounded above by $J$ for some $s,d\ge0$ satisfying
+\[
+ w=\operatorname{arsinh}(\sinh s\cosh d),\qquad
+ H=4(s^2+d^2)+w^2\le45/4,\qquad
+ J=\frac{\sinh s\cosh d}{2(10+4\cosh s\cosh d+\cosh w)}.
+\]
+
+Both $H$ and $J$ are nondecreasing in each variable. For $J$ divide the denominator by the numerator to see this when $s>0$. To check $J<e$, start with $0\le d\le2$ and grid step $10^{-8}$. On each interval $[l,h]$, bisect the integer grid for $s$ between sentinel $-1$ and $2\cdot10^8$ in grid units to find a cut with $H(s,l)>45/4$. Keep the upper endpoint on a successful test, moving the lower endpoint to the tested point otherwise. At a gap of one grid unit, accept the interval if $J(s,h)<e$ at the upper cut. Otherwise split $[l,h]$ at the rounded-down midpoint and recurse. This gives 597 accepted intervals.
+
+Here are precise rounding rules. For $H$, with nonnegative remainder $45/4-4(s^2+l^2)$, compare $\sinh s\cosh l$ from below with $\sinh$ of the square root of the remainder from above, rounding the root down to the grid and adding one grid step. For $J$ bound the numerator above and every denominator term below, using the integer square root on the product scale for $\cosh w=\sqrt{1+\sinh^2s\cosh^2d}$. Enclose each hyperbolic series by computing terms $t_j=t_{j-1}x/j$, $t_0=1$, through order 40, rounding each term down or up to a multiple of $10^{-20}$. Add one upper term of order 40 to each upper sum for the tail, since $0\le x\le4$. All remaining comparisons use exact products. The accompanying integer check implements these rules.
+
+\subsection{The optimal profiles in odd dimension}\label{sec:odd-axes}
+
+For $m=2k+1$ only three scalar levels are needed, and the two outer
+levels can be taken with equal multiplicities. We write $H^k$ in a list
+for $k$ copies of $H$.
+
+\begin{theorem}[Odd-dimensional minimax error]\label{thm:odd-axes}
+Let $m=2k+1\ge3$, $T=a/\sqrt m>0$ and $\beta=b/m\ge0$. For nonzero
+$x\in[0,1]^m$ define $\lambda>0$ and $G$ by
+\[
+ \frac1m\sum_i\operatorname{arsinh}^2(x_i/\lambda)=T^2,\qquad
+ G(x)=\beta\lambda+\frac1m\sum_i\sqrt{x_i^2+\lambda^2}.
+\]
+Set $G(0)=0$. Then
+\[
+ \mathcal E=\frac{C_2}{4},\qquad
+ \frac1{mC_2}=\min_{1\ge H\ge S\ge L\ge0}
+    \max\{G(x),G(\mathbf1-x)\},\qquad x=(H^k,S,L^k).
+\]
+The output differences with the midpoint readout are optimal. Moreover, in the unrestricted minimization over the cube, every minimizer has the displayed form up to permutation. Below or at the threshold in Theorem~\ref{thm:axis-scale} the unique minimizer is $\mathbf1/2$. Above it, $H>L$ and the description allows $S=H$ or $S=L$.
+\end{theorem}
+
+A first-variation argument limits a minimizer to three levels. For two
+levels we compare the costs of changing their multiplicities. Finally we
+allow a fractional multiplicity at the middle level, so that the comparison
+for two levels also settles the three-level case.
+
+\paragraph{The response gauge.}
+The largest attainable multiple of $x\ne0$ is $x/(mG(x))$ in the $y$
+coordinates. Indeed, active logits $\operatorname{arsinh}(x_i/t)$ give
+the response $x/(bt+\sum_i\sqrt{x_i^2+t^2})$, with admissible norm exactly
+for $t\ge\lambda$. Active reduction gives this representation for every
+nonzero attainable multiple. Trimming to constant complementary sums as
+in Theorem~\ref{thm:two-profile} gives
+\begin{equation}\label{eq:odd-unrestricted}
+ \frac1{mC_2}=\min_{x\in[0,1]^m}\max\{G(x),G(\mathbf1-x)\}.
+\end{equation}
+Below or at the threshold the matching error bounds give $C_2=4M$ and $d=0$. Every minimizer supplies the collision $C_2 x,-C_2(\mathbf1-x)$ because both vectors are attainable. The equality analysis just given makes the two logit lists identical constants, so $x=\mathbf1/2$. Henceforth assume $\beta(T\sinh T-\cosh T)>1$.
+The minimum in \eqref{eq:odd-unrestricted} is then strictly below
+$G(\mathbf1/2)=(\beta+\cosh T)/(2\sinh T)$ by the strict lower bound
+on $\mathcal E$.
+
+Allow arbitrary nonnegative weights summing to one in place of the
+uniform weights in both defining averages. Write $\langle\cdot\rangle$
+for this average and omit zero-weight entries. The extension is continuous
+also where weights vanish, since $\lambda\le\sqrt{\langle x^2\rangle}/T$
+when the limiting weighted profile is zero. Otherwise an entry with positive limiting weight and value bounds $\lambda$ away from zero, and the energy equation has a unique positive solution. At a minimum over the levels for fixed weights the two costs agree.
+Otherwise scaling the argument of the larger slightly toward zero
+improves the maximum by homogeneity and continuity. In particular both
+arguments are nonzero.
+
+\paragraph{Level and weight derivatives.}
+For the first cost write $p=\operatorname{arsinh}(x/\lambda)$ entrywise and
+set
+\[
+ A=\frac{\beta+\langle1/\cosh p\rangle}{\langle p\tanh p\rangle},
+ \quad F(z)=\sqrt{z^2+\lambda^2}
+         +\tfrac12 A\lambda\operatorname{arsinh}^2(z/\lambda),
+ \quad f(z)=F'(z)
+ =\frac{z+A\lambda\operatorname{arsinh}(z/\lambda)}{\sqrt{z^2+\lambda^2}}.
+\]
+Here $F'$ holds $\lambda,A$ fixed. Implicit differentiation of the
+energy equation gives the full first variation for weights $w_i$,
+\[
+ dG=\sum_i w_i f(x_i)\,dx_i+\sum_i F(x_i)\,dw_i .
+\]
+Use $\mu,\widetilde A,\widetilde F,g$ for the corresponding quantities at
+$\mathbf1-x$. All positive-weight levels at a minimum lie strictly in
+$(0,1)$. A zero can be increased by $t$ while any positive level is
+decreased by $t^{3/2}$, strictly improving both costs for small $t>0$.
+Indeed $f(0)=0$, $f(z)>0$ for $z>0$, and both costs are smooth near
+nonzero arguments. A unit level is ruled out symmetrically. Equal levels
+may be varied together.
+
+At a minimum over the levels there is a constant $\kappa>0$ with
+\begin{equation}\label{eq:odd-stationary}
+ f(x_i)=\kappa g(1-x_i)
+\end{equation}
+at every level. Otherwise the two level gradients are linearly independent
+and admit a common direction of strict decrease. Define
+\[
+ \Phi(z)=F(z)+\kappa\widetilde F(1-z).
+\]
+If a permitted variation of the weights has $\sum_i\Phi(x_i)\,dw_i<0$,
+the maximum can be strictly decreased. Indeed a simultaneous translation
+of all levels changes the two first variations by $e,-e/\kappa$ for any
+desired $e$, since $\langle f(x)\rangle>0$. Choose $e$ making both
+variations negative.
+
+
+\begin{lemma}[Number of levels]\label{lem:odd-levels}
+At a minimum with value at most $G(\mathbf1/2)$ there are at most three
+distinct positive-weight levels. If there are three, the middle one has
+strictly larger $\Phi$ than either endpoint. In the original problem
+\eqref{eq:odd-unrestricted} it occurs only once.
+\end{lemma}
+\begin{proof}
+The triangle inequality applied to $(x_i,\lambda),(1-x_i,\mu)$ gives
+\[
+ \beta(\lambda+\mu)+\sqrt{1+(\lambda+\mu)^2}
+ \le 2G(\mathbf1/2),
+ \qquad \lambda+\mu\le1/\sinh T.
+\]
+The functions $\sqrt v\tanh\sqrt v$ and $1/\cosh\sqrt v$ are concave
+and convex, respectively. Their derivatives at $v=s^2>0$ are
+$(\tanh s/s+1/\cosh^2s)/2$ and $-(\tanh s/s)/(2\cosh s)$.
+Hence Jensen's inequality and the strict threshold give
+\[
+ 1/A\le\frac{T\tanh T}{\beta+1/\cosh T}<T\sinh T-\cosh T .
+\]
+Let $z_0=\lambda\sinh P$ with $P\sinh P-\cosh P=1/A$, $P>0$.
+Then $P<T$, and the corresponding $z_1$ for $g$ satisfies
+$z_0+z_1<1$.
+
+We have $(\log f)'(z)=(z_0-z)D(z)$ with $D$ positive and strictly
+decreasing on $z>0$. Indeed, in the variable $w=z/\lambda$, the
+logarithmic derivative has denominator
+$(1+w^2)(w+A\operatorname{arsinh}w)$ and numerator
+\[
+ 1+A\sqrt{1+w^2}-Aw\operatorname{arsinh}w
+ =A(w_0-w)\int_0^1\operatorname{arsinh}((1-t)w+tw_0)\,dt,
+ \qquad w_0=z_0/\lambda .
+\]
+The positive concave integral has logarithmic derivative at most $1/w$.
+That of the denominator exceeds $1/w$, since
+$w(1+A/\sqrt{1+w^2})/(w+A\operatorname{arsinh}w)\ge 1/(1+w^2)$.
+This proves the assertion, including at $z_0$.
+
+The logarithmic derivative of $f(z)/g(1-z)$ is therefore
+\[
+ (z_0-z)D(z)+(z-1+z_1)\widetilde D(1-z).
+\]
+It is negative on $[z_0,1-z_1]$. To the left it changes sign once from
+positive to negative, since $(z_0-z)/(1-z_1-z)$ decreases,
+$\widetilde D(1-z)/D(z)$ increases, and $f$ vanishes linearly at zero.
+The right side follows by reflection. Thus \eqref{eq:odd-stationary}
+has at most three roots. If there are three, $\Phi'=f-\kappa g(1-\cdot)$
+is positive between the first two and negative between the last two,
+and $\Phi''$ is strictly negative at the middle root.
+
+For two copies of this middle root $S$ in the uniform problem, perturb
+them by $+t,-t$. Symmetry makes the first variations of both sets of
+parameters vanish. The two costs have zero linear terms and quadratic
+coefficients $f'(S)/m,g'(1-S)/m$, with parameters held fixed. Their
+weighted sum is $\Phi''(S)/m<0$. A translation of all levels of order
+$t^2$ makes both coefficients negative by the same argument as for
+the first variations. This contradicts minimality.
+\end{proof}
+
+\begin{lemma}[Rebalancing two levels]\label{lem:odd-balance}
+Suppose $H>L$ minimize the maximum of the two costs among profiles
+with two levels, the higher level having fixed weight $(1+h)/2$ with
+$0<h<1$. Then $\Phi(H)>\Phi(L)$.
+\end{lemma}
+\begin{proof}
+Call the two profiles $X$ and $Y$, so $Y$ has levels $1-L,1-H$ and
+parameter $-h$. For $X$ write
+\[
+ H=\lambda\sinh(s+d),\qquad L=\lambda\sinh(s-d),\qquad
+ s^2+d^2+2hsd=T^2,\quad s>d>0.
+\]
+Use the analogous notation for $Y$, with subscripts $X,Y$ when comparing
+the two profiles. In formulas for either one use its own signed $h$.
+Put $c_t=\cosh t$, $u=\tanh s$ and $v=\tanh d$. The contrast $H-L$ and
+the cost agree between profiles, so
+\[
+ \frac{2G}{H-L}=\frac{\beta}{c_s\sinh d}+\coth d+h u
+\]
+also agrees. This implies $d_X>d_Y$. Otherwise $c_s\sinh d$ would be
+smaller for $X$, because $s_X^2+d_X^2<T^2<s_Y^2+d_Y^2$ and the product
+increases with $d$ at fixed radius for $s\ge d$. Indeed, increase first the radius to that of $Y$ at fixed $d_X$, then $d$ to $d_Y$ at that radius. On the second leg the logarithmic derivative of the product is $\coth d-(d/s)\tanh s>0$. The displayed ratio
+would be strictly larger for $X$. It follows that $s_X<s_Y$.
+
+For each profile define its own
+\[
+ R=\frac{f(H)-f(L)}{f(H)+f(L)},\qquad
+ J=\frac{2(F(H)-F(L))}{(H-L)(f(H)+f(L))}-1 ,
+\]
+using $\widetilde F,g,1-L,1-H$ on the $Y$ side. By
+\eqref{eq:odd-stationary}, $R_X=-R_Y$, and $\Phi(H)>\Phi(L)$ is
+equivalent to $J_X>J_Y$. To compute $R$, use
+\[
+ f(\lambda\sinh(s\pm d))=\frac{u\pm v+A(s\pm d)/(c_s c_d)}{1\pm uv}
+\]
+with the upper and lower signs respectively. Substitution of $A$ gives
+\begin{equation}\label{eq:odd-R}
+ R=\frac{d c_d^2+h s\sinh^2d+\beta c_s c_d(d-suv)}
+          {s c_s^2+h d\sinh^2s+\beta c_s c_d(s-duv)} .
+\end{equation}
+The denominator is positive. Dividing the numerator by $d c_s c_d$
+gives $(c_d/c_s)(1+h s v^2/d)+\beta(1-su v/d)$. This is strictly
+larger for $X$, since $d_X>d_Y$, $s_X<s_Y$ and $\tanh d/d$ decreases.
+Thus $R_X>0>R_Y$.
+
+
+For $t>0$ set
+\[
+ U_t=\frac{\tanh t}{t},\quad W_t=\frac{1-U_t}{\tanh^2t},\quad
+ V_t=1-W_t,\quad \ell_t=V_t\tanh t=\frac1t-\frac1{c_t\sinh t},
+ \quad r_t=\frac{W_t}{c_t^2}=U_t-V_t .
+\]
+The function $U_t$ decreases with $U_t'=-U_t\ell_t$. The identity
+\[
+ W_t=\int_0^1\left(\frac{\tanh(tx)}{\tanh t}\right)^2\,dx
+\]
+shows that $W_t$ increases strictly from $1/3$ to $1$, since
+$2t/\sinh(2t)$ decreases. We also have $V_t>r_t$, equivalently
+$\sinh t\cosh t+\tanh t>2t$, by differentiation. Finally
+$(c_t\ell_t)'>0$, since its sign is that of
+$t\tanh t+t^2/\sinh^2t-1>0$ by $t>\tanh t$.
+
+Two expressions for $J$ will be useful. First put
+\[
+ K=\frac{1-U_d}{c_s^2(U_d-U_s)},\qquad
+ K_0=\frac{\sinh^2d}{c_s^2},\qquad
+ R_0=\frac{\sinh(2d)}{\sinh(2s)}.
+\]
+Then
+\begin{equation}\label{eq:odd-K}
+ J=K+\frac R{R_0}(K_0-K),\qquad R<R_0.
+\end{equation}
+Indeed, $(F(H)-F(L))/(H-L)=u+A sd/(c_s\sinh d)$, and the endpoint
+derivatives are $\tanh(s\pm d)+A(s\pm d)/\cosh(s\pm d)$.
+Eliminating $A$ gives \eqref{eq:odd-K} after clearing denominators. In particular no division by $d-suv$ is needed. The strict bound follows since
+$R_0$ is the value at $A=0$ and $t/\sinh t$ decreases.
+Both $K$ and $K_0$ increase when $s$ decreases and $d$ increases.
+The sign of $K_0-K$ is the sign of $V_d-U_s$ because
+$K/K_0=r_d/(U_d-U_s)$.
+
+If $U_s\le V_d$ for $X$, the same holds for $Y$, and
+$J_X\ge K_X>K_Y\ge J_Y$. If it holds only for $Y$, then
+$J_X>K_{0,X}>K_{0,Y}\ge J_Y$. It remains to compare profiles in
+the region $U_s\ge V_d$, where $J\ge K_0>0$.
+
+Move from $Y$ to $X$ on $s^2+d^2+2hsd=T^2$. First increase the signed
+parameter from $-h$ to $h$ at fixed $d_Y$, then increase $d$ to $d_X$
+at the final positive parameter. Along both legs $s$ decreases, with
+derivatives $-sd/(s+hd)$ and $-(d+hs)/(s+hd)$, respectively.
+The condition $s>d$ persists since $2(1+h)d^2<T^2$ throughout.
+Also $U_s\ge V_d$ persists.
+
+\paragraph{Monotonicity on the two legs.}
+Substituting \eqref{eq:odd-R} into \eqref{eq:odd-K} gives
+\[
+ J=d v\,\frac{N_0+\beta N_1}{D_0+\beta D_1},\qquad
+ \begin{array}{ll}
+ N_0=\dfrac{c_d}{c_s}(r_d+U_s+h u\ell_d),&
+ N_1=W_d+U_s-u^2,\\[4pt]
+ D_0=\dfrac{c_s}{c_d}(1+h d u^2/s),&
+ D_1=1-d v U_s .
+ \end{array}
+\]
+Both denominator terms are positive. On each leg $N_1$ increases and
+$D_1$ decreases. To check $D_0$, eliminate $h$ by the energy equation.
+Then
+\[
+ \left.\frac{\partial D_0}{\partial s}\right|_{T,d}
+ =\frac{c_s}{c_d}u^3\left[W_s+\frac{hd}{s}(2W_s-1)\right]>0,\quad
+ \left.\frac{\partial D_0}{\partial d}\right|_{T,s}
+ =-vD_0-\frac{c_s}{c_d}\frac{du^2}{s^2}<0 .
+\]
+Here $|hd/s|<1$ and $W_s>|2W_s-1|$. Thus $D_0$ decreases on both legs.
+On the first leg,
+\[
+ \left.\frac{\partial N_0}{\partial s}\right|_{T,d}
+ =-\frac{c_d}{c_s}u
+ \left[r_d+(u+\ell_s)(1/s+h\ell_d)+\ell_d/d\right]<0
+\]
+because $1/s>U_s\ge V_d>\ell_d$. On the second leg, at fixed $h>0$,
+\begin{align*}
+ \frac{c_s}{c_d}\frac{\partial N_0}{\partial s}
+  &=-u r_d-(u+\ell_s)U_s+h\ell_d(1-2u^2)<0,\\
+ c_s\frac{\partial N_0}{\partial d}
+  &=\frac{W'_d-vW_d}{c_d}+\sinh(d)U_s+h u(c_d\ell_d)'>0 .
+\end{align*}
+The first sign uses $\ell_d<v<u$ and $1-2u^2<1-u^2<U_s$.
+The second uses $U_s\ge V_d>r_d=W_d/c_d^2$.
+Thus $N_0$ increases on both legs. The ratio for $J$ is positive
+throughout, so $J_X>J_Y$ as required.
+\end{proof}
+
+
+\begin{proof}[Proof of Theorem~\ref{thm:odd-axes}]
+Start with a minimizer in \eqref{eq:odd-unrestricted}. By
+Lemma~\ref{lem:odd-levels} and the strict improvement over the constant
+profile it has two levels or three, with a single middle entry in the
+latter case.
+
+Write $\gamma$ for the unrestricted minimum in \eqref{eq:odd-unrestricted}. A two-level profile with \emph{real} multiplicities $p,m-p$ for $k+1\le p<m$ cannot have cost strictly below $\gamma$. Indeed, suppose one did, dividing the multiplicities by $m$ to give weights. Minimize over both levels and over a high multiplicity in $[k+1,p]$. Compactness gives a minimizer with value below $\gamma$, so its levels are distinct. Its high multiplicity must be $k+1$. Otherwise Lemma~\ref{lem:odd-balance} gives $\Phi(H)>\Phi(L)$, so transferring a little weight from $H$ to $L$ and translating the levels strictly improves the maximum. But the multiplicity $k+1$ gives an integer competitor below $\gamma$, a contradiction.
+
+Consequently any minimizing two-level profile in the original problem has counts $k+1,k$ in some order. Take complements to put the larger count on $H$. A count greater than $k+1$ would permit the same strict transfer, producing a forbidden real-multiplicity competitor.
+
+For three distinct levels write $x=(H^p,S,L^q)$. If $p\ne q$, take complements if needed so $p>q$, hence $p\ge k+1$. Minimize over the three ordered levels and multiplicities $(p,t,m-p-t)$ for $0\le t\le1$. At $t=1$ the strict inequality $\Phi(S)>\Phi(L)$ in Lemma~\ref{lem:odd-levels} lets us decrease $t$ and translate the levels to improve both costs. Thus the relaxed minimum is strictly below $\gamma$. At such a minimum $t>0$ with three distinct levels is impossible by the same argument. The constant profile is also impossible. Hence $t=0$ or two levels coincide, giving a forbidden binary competitor with high multiplicity $p$ or $p+t$ and positive low multiplicity. We conclude $p=q=k$.
+
+Thus, after sorting, every minimizer has the form $x=(H^k,S,L^k)$. Its two sorted response profiles
+are $C_2 x$ and $C_2$ times the reversal of $\mathbf1-x$. If $H+L\ge1$,
+the first profile satisfies \eqref{eq:extra-rank}, since every pair of
+ranks $i,m-i$ includes one of the first $k$ entries. If $H+L\le1$,
+the second does. Theorem~\ref{thm:two-profile} proves optimality.
+\end{proof}
+
+\paragraph{Evaluation using two grid variables.}
+Let $\gamma$ denote the minimum in Theorem~\ref{thm:odd-axes}. For fixed $H,L$, the first cost increases with $S$ and the second decreases. Use their crossing on $[L,H]$, or the endpoint minimizing the larger cost if there is no crossing. Let $\gamma_N$ restrict only $H,L$ to multiples of $1/N$ for integers $N\ge1$. Then
+\[
+ 0\le\mathcal E-\frac{1}{4m\gamma_N}
+ \le\frac{\gamma_N-\gamma}{m}
+ \le\frac{1}{2mN}\left(1+\frac{(\beta+1)a}{T^2\tanh a}\right).
+\]
+Indeed $\gamma\ge1/2$ since $G$ dominates the mean. For the original uniform coordinates, $0\le p_i\le a$ gives $\langle p\tanh p\rangle\ge T^2\tanh(a)/a$. As $0\le f\le1+A$ by $p\le\cosh p$, the parenthesis bounds the Lipschitz constant of each cost in the maximum norm, including at zero by continuity. Round both endpoints to nearest grid points using a common tie rule and clip $S$ to the new interval. No level moves by more than $1/(2N)$.
+
+\subsection{The cost of requiring linearity}
+Write $E_d$ for the infimum of worst coordinate error with a sketch in $\R^d$ continuous on the sphere, and $L_d$ for the same quantity with a linear sketch. Thus $E_{m-1}=\mathcal E$. Keep $n=m+b$ fixed. Put
+\[
+ M_2=\max_{\substack{s^2+t^2=a^2/2\\s\ge t\ge0}}
+       \frac{\sinh s\cosh t}{2(n-2+2\cosh s\cosh t)} .
+\]
+This is the two-active-axis optimum with the $n-2$ remaining axes inactive.
+
+\begin{corollary}[One real measurement and the linear transition]\label{cor:axis-linear}
+At every scale $E_1=M_2$, and $L_{m/2}=M_2$ when $m$ is even. For fixed $m,b$ and $0\le d<m$,
+\[
+ \lim_{a\to\infty}L_d=
+ \begin{cases}1/2&2d<m,\\1/4&2d\ge m,\end{cases}
+ \qquad
+ \lim_{a\to\infty}E_{m-1}=\frac1{2m},\qquad
+ \lim_{a\to\infty}\frac{L_{m-1}}{E_{m-1}}=\frac m2 .
+\]
+\end{corollary}
+\begin{proof}
+Use $z=aq$ and the responses $y_i=2F_i-1$ from the preceding proof. For two active coordinates let $x=(z_i+z_j)/2$, $t=(z_i-z_j)/2$ and $s=\sqrt{a^2/2-t^2}$. Then $|x|\le s$ and
+\[
+ |y_i-y_j|\le\frac{2\sinh|t|\cosh x}{n-2+2\cosh x\cosh t}\le4M_2.
+\]
+In the last inequality first put the larger of $|t|,|x|$ in the hyperbolic sine. Increasing that argument to the radius constraint increases the quotient. Send the midpoint of the smallest and largest $F_i$ and repeat it in all coordinates. This costs at most $M_2$. Conversely the two-axis lower witness in Theorem~\ref{thm:axis-scale} lies on the unit circle of those axes, where the original sketch is continuous. Thus $E_1=M_2$.
+
+For a linear upper bound, cover the $m$ indices by $\lceil m/2\rceil$ pairs, repeating an index if necessary. Send one difference per pair. For any coordinate orient an incident pair so that it comes first. This determines $t,s$. The function
+\[
+ g_t(x)=\frac{\sinh(x+t)}{n-2+2\cosh x\cosh t}
+\]
+is increasing, with derivative numerator $(n-2)\cosh(x+t)+2\cosh^2 t$. Additional logits move $y_i$ toward zero from $g_t(x)$. When $|t|\le s$, the interval $[g_t(-s),g_t(s)]$ contains zero and has length
+\[
+       \frac{2\sinh s\cosh t}{n-2+2\cosh s\cosh t}\le4M_2.
+\]
+When $|t|>s$, the sign is fixed and the magnitude is at most $\sinh(a)/(n-1+\cosh a)\le4M_2$, by testing $s=t=a/2$. Use the interval midpoint and convert back to $F$. Hence $L_d\le M_2$ for $2d\ge m$.
+
+Restrict an arbitrary linear sketch to the active coordinates. Let $P$ project onto its kernel. Choose $i$ with $P_{ii}\ge(m-d)/m$ by trace and put $v=Pe_i/\sqrt{P_{ii}}=v_i(e_i+u)$. Then $v$ is a unit vector, $u_i=0$, $v_i=\sqrt{P_{ii}}$, and $\norm u^2\le d/(m-d)$. Pad by zero inactive coordinates. The two collisions below may use interior points. This is permitted because the error is tested on the whole ball and a linear sketch is fixed there.
+
+If $2d\le m$, then $\norm u\le1$. For any feasible $s,t$ in the definition of $M_2$ use the two logit vectors
+\[
+ z^+=(s+t)e_i+(s-t)u,\qquad z^-=-(s-t)e_i-(s+t)u.
+\]
+Their norms are at most $a$ and their difference is parallel to $v$. By the power series, $\sum_{j\ne i}(\cosh(cu_j)-1)\le\cosh c-1$. Both denominators for $y$ are therefore at most $n-2+2\cosh s\cosh t$. Since the two numerators at $i$ have opposite weak signs, the error in $F$ is at least
+\[
+       \frac{\sinh(s+t)+\sinh(s-t)}{4(n-2+2\cosh s\cosh t)} .
+\]
+Maximizing gives $L_d\ge M_2$ for $2d\le m$, proving equality at $2d=m$.
+
+For all $d<m$ set $\lambda=\min(1,\sqrt{(m-d)/d})$, taking $\lambda=1$ if $d=0$. The queries $\lambda e_i$ and $-\lambda u$ collide and the latter gives $y_i=0$. Hence
+\begin{equation}\label{eq:finite-linear}
+ L_d\ge\frac{\sinh(a\lambda)}{4(n-1+\cosh(a\lambda))}.
+\end{equation}
+The bound tends to $1/4$, whereas $M_2\le1/4$. If $2d<m$ the queries $v,-v$ also collide. Here $v_i\ge\sqrt{(m-d)/m}$ and every other magnitude is at most $\sqrt{d/m}$. The gap is uniform, so $y_i(v)$ tends to one uniformly over these kernels. The constant readout gives the reverse bound $1/2$. Finally differences determine $y$ minus its mean. Since $\sum|y_i|\le1$, the centered readout costs at most $1/(2m)$, and the antipodal lower bound tends to this value.
+\end{proof}
+
+For instance at $m=7,b=5,a=8.7$ the bound in \eqref{eq:finite-linear} for $d=6$ exceeds $1155/7620>0.15$. Indeed $a\lambda>71/20$ and the exponential series through degree eight gives $e^{71/20}>34$. The odd profile calculation gives $E_6<0.06861$ using the accompanying interval check, so every such linear sketch costs more than $2.2$ times the continuous optimum. Thus on this bank, uniform error at most $0.15$ requires at least eight pivot keys for a normalized exponential summary of the form in Section~\ref{sec:linear}. Seven pivots would give at most six linear measurements. For subsets of the input bank the next theorem sharpens eight to thirteen.
+
+\subsection{How many of the original keys must be kept?}\label{sec:original}
+
+A subset of the original keys has more structure than an arbitrary linear measurement. In the same axis family put $z=aq$, $n=m+b$ and write
+\[
+ y_i(z)=2F_i(q)-1=\frac{\sinh z_i}{\sum_{j=1}^n\cosh z_j}\qquad (i\le m).
+\]
+Fix a subset of at most $p$ of the $2n$ signed keys before seeing the query. The only input to the readout is the vector of exponentials normalized \emph{over this subset}. Let $D_p$ denote the smallest uniform coordinate error in $F$ over such subsets and arbitrary readouts. This includes weighted subset attention with fixed positive weights, since the weights can be applied after normalization. It also permits nonlinear decoding.
+
+For $m\le s\le n$ define
+\[
+ C_s=\frac14\max\left\{|y_1(z)-y_1(z')|:
+ \norm z,\norm{z'}\le a,\ z'_j-z_j=z'_1-z_1\ (1\le j\le s)\right\}.
+\]
+This is a compact scalar-objective maximization, with no readout to choose. Put
+\[
+ H=\max_{0\le u\le a}
+ \frac{\sinh u\,(\cosh v-1)}
+ {4(n-1+\cosh u)(n-2+\cosh u+\cosh v)},\qquad
+ v=\sqrt{a^2-u^2}.
+\]
+\begin{theorem}[Subsets of the signed axes]\label{thm:subset}
+For positive integer $p$ the following cases give $D_p$.
+\[
+\begin{array}{c|c}
+ \text{budget}& D_p\\ \hline
+ p<m & \sinh(a)/(2(n-1+\cosh a))\\
+ p=m & C_m\\
+ m<p<n & H\\
+ m<p=n & \min(H,C_n)\\
+ p>n & 0
+\end{array}
+\]
+For fixed $m,n$ the limits as $a\to\infty$ on the three ranges $p<m$, $m\le p\le n$ and $p>n$ are respectively $1/2$, $1/4$ and zero.
+\end{theorem}
+\begin{proof}
+On each set of queries giving a common observation, use the midpoint of the range in each coordinate. This gives a quarter of the largest oscillation of a $y_i$, and any readout incurs at least this much. An unseen active axis $i$ hides the pair $\pm a e_i$. The resulting lower bound equals the constant-readout error since $|\sinh z_i|/(n-1+\cosh z_i)$ is maximal at $|z_i|=a$.
+
+Seeing one sign on each of $s$ distinct axes, including all active axes, determines the signed logits there up to a common shift, by taking log ratios. Reflections of coordinates preserve the ball and the absolute oscillations, and active coordinates are interchangeable. The optimal error is therefore $C_s$. In particular this gives the row $p=m$, also when $m=n$.
+
+An unseen inactive axis $j$ hides the difference between $u e_1$ and $u e_1+v e_j$, giving the lower bound $H$. With $m+1$ keys we can read all active logits exactly by keeping both signs of the first and one sign of each other active axis. With these logits fixed, write $S=b+\sum_{i\le m}\cosh z_i$. The denominator of $y_i$ ranges from $S$ to
+\[
+ S+\cosh\sqrt{a^2-\textstyle\sum_{i\le m}z_i^2}-1
+\]
+when $b>0$. The power series of $\cosh$ bounds the increase by concentrating the remaining squared norm on one inactive axis, which attains it. For $|z_i|=u$ the oscillation is largest with the other active logits zero, since this minimizes $S$ and maximizes the increase. This proves attainability of $H$. At $p=n>m$ the only remaining possibility sees every axis once. Finally $n+1$ keys determine the entire query by the same log ratios.
+
+For the limits, $H\le1/4$ and $u=a/3$ gives the limiting lower bound $1/4$. For $C_s$ the pair $\lambda e_1,-\lambda\sum_{j=2}^s e_j$, $\lambda=a/\sqrt{s-1}$, does the same. All active differences are available for $p\ge m$ by choosing the positive active keys, so the pair construction of Corollary~\ref{cor:axis-linear} gives error at most $M_2\le1/4$.
+\end{proof}
+
+\paragraph{Before normalization.}
+Suppose instead that the decoder can read the individual scores $e^{\pm z_i}$ for the signs retained, with their absolute scale known. With $p\ge1$ keys its optimal error is
+\[
+ D^{\rm raw}_p=\begin{cases}
+ \sinh(a)/(2(n-1+\cosh a)),&p<m,\\
+ H,&m\le p<n,\\
+ 0,&p\ge n .
+ \end{cases}
+\]
+An unobserved active axis still hides opposite queries. This gives the first row, and the same lower bound dominates $H$ since the latter is at most half this constant-readout error. If all active axes are represented but some inactive axis is missing, the two queries differing on that axis in the proof of Theorem~\ref{thm:subset} have identical raw observations. Conversely, the logarithm of just one score per active axis determines those logits, giving the same midpoint bound $H$. One score per axis determines the whole query.
+
+\begin{ratioresult}
+Fix a proper subset of the signed keys. For each output coordinate divide two fixed real linear combinations of the retained scores, clipping the ratio to $[0,1]$ for a positive denominator and returning zero otherwise. Even allowing constant terms, the worst coordinate error on the ball is at least $H$.
+\end{ratioresult}
+\begin{proof}
+Let a sign on axis $j$ be absent. Choose an active $h\ne j$ and take $z=u e_h+s e_j$ with $0\le u\le a$, $v=\sqrt{a^2-u^2}$ and $-v\le s\le v$. The true value at $s=0$ minus the common endpoint value is
+\[
+ \frac{\sinh u\,(\cosh v-1)}
+ {2(n-1+\cosh u)(n-2+\cosh u+\cosh v)} .
+\]
+The proposed numerator and denominator are affine in a single exponential $e^s$ or $e^{-s}$, or both constant. A nonpositive denominator at an endpoint costs at least $1/2$. Otherwise the denominator is positive throughout. A ratio of affine functions with positive denominator is monotone, and clipping preserves monotonicity. Its middle value lies between the endpoint values. Thus the maximum error on these three queries is at least half the drop from the middle to either endpoint. Maximize over $u$.
+\end{proof}
+
+The clipped pivot readout of \cite[Section~2]{lpCache} has this form for a fixed choice of pivots. This argument allows the adverse query to depend on that choice. It makes no claim for a gate with extra query information or a fresh random subset evaluated in expectation at each query.
+
+\begin{example}[Thirteen keys are necessary and sufficient]\label{ex:thirteen}
+For $m=7$, $n=12$, $a=8.7$ and tolerance $0.15$ the least numbers of retained keys are
+\begin{center}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Observations & Decoder & Keys\\
+\midrule
+Exact scores & Unrestricted & 12\\
+Subset-normalized weights & Unrestricted & 13\\
+Exact scores & Clipped fixed ratio, zero default & 24\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first two rows isolate the information lost to normalization. The first and third isolate the cost of restricting the decoder.
+
+At $z=5e_1$ we have $y_1>4/5$ since $e^5>120$. Adding $\pm7e_j$ on a missed inactive axis stays in the ball since $74<8.7^2$, and gives $y_1<e^{-2}<1/7$. A missing active axis costs still more by the antipodal test. Thus every axis must be represented even with exact scores and unrestricted decoding. One sign on each axis suffices for raw scores.
+
+For normalized weights, if every axis is represented once, reflect signs as above and subtract $5/2$ from all twelve coordinates of $5e_1$. The squared norm is $75$ and $y_1<1/12$, with identical normalized weights. Both this collision and the missed inactive axis cost more than $0.15$ in $F$. Thirteen keys suffice by Theorem~\ref{thm:subset}.
+
+For a clipped fixed ratio, even a single missing sign gives the three-query obstruction above. Use $u=5$ and $s=0,\pm7$ on that axis, relabeling the active coordinate if needed. The middle value exceeds $0.9$ and both endpoints are below $1/2+1/14$. Half the drop exceeds $0.15$. All twenty-four keys suffice by exact attention.
+
+\smallskip
+\noindent\emph{A 78-bit message.}
+Retain the positive key on each axis and the negative key on the first axis. For each normalized subset weight $p$, transmit the index of a nearest grid point $2j/7$ to $-\log p$, $0\le j\le63$. There is at most one opposite key and the remaining keys are orthogonal to the given one. Thus
+\[
+ 1/p\le1+e^{17.4}+11e^{8.7\sqrt2}<e^{18},
+\]
+since $8.7(2-\sqrt2)>5$ and $e^5>120$. Each decoded negative log $L$ has error at most $1/7$. The two opposite logits sum to zero, so
+\[
+ \widehat z_i=(L_{+1}+L_{-1})/2-L_{+i}
+\]
+recovers $z_i$ to within $2/7$. Use also $-\widehat z_i$ to evaluate the full bank. The signed logit errors have range at most $4/7$, giving coordinate error at most $\tanh(1/7)<0.15$ by Theorem~\ref{thm:osc}. The collisions above survive any encoding of the subset weights alone. Thus thirteen keys remain necessary and suffice with six bits per weight. This counts the message only, assuming exact computation before rounding and a known bank. We make no claim of bit optimality.
+
+At this scale omitting an inactive axis is strictly better than observing one sign on each axis. The accompanying rational check gives $0.192<H<0.194$ and $C_{12}>0.196$. For clarity, divide $[0,8.7]$ into 1024 equal intervals. In the product for $4H$ below take the first factor at the right endpoint and the second at the left for an upper bound. Test $u=4.84$ for a lower bound. Round square roots outward to multiples of $10^{-6}$. Bound $e^t$ for $0\le t\le9$ by its degree-36 Taylor sum and that sum plus $t^{37}/(37!(1-t/38))$. For $C_{12}$ use the same signed shift as above with $y_1(z')<1/12$.
+\end{example}
+
+\paragraph{Two scales for the last two keys.}
+The two options at $p=n$ lead to different transitions as the number of axes grows. All logarithms below are natural. Allow $m$ to vary with $n$.
+
+\begin{theorem}[Last sufficient scales]\label{thm:last}
+Suppose $2\le m\le n-2$ and fix $0<\tau<1/4$. Let $A_p$ be the supremum of the scales $a$ at which $D_p\le\tau$. Put $l=\log n$ and define $x,y>0$ by
+\[
+       \frac{x^2}{2(1+x)(1+2x)}=\tau,\qquad y=2x(1+x).
+\]
+Write $c=\operatorname{arctanh}(4\tau)$, $R_0=2l-\log l$ and $\lambda=c\sinh(2c)$. Then, as $n\to\infty$,
+\begin{align*}
+ A_{n-1}&=\sqrt2\,l+\frac{\log(4xy)}{\sqrt2}
+       +\frac{\log^2(x/y)}{4\sqrt2\,l}+o(1/l),\\
+ A_n^2&=nc^2+2R_0^2+8l\bigl(1+\log(\lambda/8)\bigr)+o_\tau(l).
+\end{align*}
+In particular, the leading correction to $c\sqrt n$ in $A_n$ is $4l^2/(c\sqrt n)$.
+The first formula applies to every budget $m<p<n$. In particular, if $a/\log n\to\infty$ and $a/\sqrt n\to0$, exactly $n$ original keys are needed eventually.
+\end{theorem}
+\begin{proof}
+First use a single sign on every axis, reflected to be positive. An observation fixes a chord $z=w+\xi\mathbf{1}$ with $w\perp\mathbf{1}$ and $|\xi|\le L=\sqrt{(a^2-\norm w^2)/n}$. Set $S_\pm=\sum_j e^{\pm w_j}$, $\alpha=e^{w_i}/S_+$ and $\beta=e^{-w_i}/S_-$. The total true mass of the positive signs is
+\[
+ P(\xi)=\frac{e^{2\xi}S_+}{e^{2\xi}S_++S_-},\qquad
+ F_i=\tfrac12+\tfrac12\bigl(\alpha P(\xi)-\beta(1-P(\xi))\bigr).
+\]
+Thus the extreme responses occur at the chord endpoints. Cauchy--Schwarz on the other $n-1$ axes gives $(S_+-e^{w_i})(S_--e^{-w_i})\ge(n-1)^2\ge1$, hence $\alpha+\beta\le1$. Also
+\[
+ P(L)-P(-L)=\frac{\sinh(2L)}{\cosh(2L)+\cosh(\log(S_+/S_-))}\le\tanh L .
+\]
+This bounds the optimal error on the chord by $\tanh L/4$. In particular $C_n\le\tanh(a/\sqrt n)/4$.
+
+Next put $a=\sqrt2\log n+s$ for fixed real $s$. The product defining $4H$ is
+\[
+ \frac{\sinh u}{n-1+\cosh u}\,
+ \frac{\cosh v-1}{n-2+\cosh u+\cosh v}.
+\]
+Along any sequence on which this product stays bounded away from zero, both $u$ and $v$ are at least $\log n-O(1)$. Since $u+v\le\sqrt2 a$, both are $\log n+O(1)$. The variables $X=e^u/(2n)$ and $Y=e^v/(2n)$ then lie in a compact subinterval of $(0,\infty)$ with $XY\le h=e^{\sqrt2 s}/4$. The limiting product at a limit point is $XY/((1+X)(1+X+Y))$, increasing in $Y$. For any fixed $X>0$ take $u=\log(2nX)$. Expanding $v=\sqrt{a^2-u^2}$ gives $v=\log n+\sqrt2 s-\log(2X)+o(1)$, so $Y\to h/X$. Consequently
+\[
+ \lim_{n\to\infty} H=\max_{X>0}\frac{Xh}{4(1+X)(X+X^2+h)}.
+\]
+The derivative has the sign of $h-2X^2(1+X)$. At the unique maximizing $X$ the value is $X^2/(2(1+X)(1+2X))$, increasing strictly from zero to $1/4$ as $s$ increases.
+
+All errors are nondecreasing in $a$ by inclusion of logit balls. Bracketing the limiting crossing by fixed shifts gives $A_{n-1}=\sqrt2\,l+\log(4xy)/\sqrt2+o(1)$. We refine this estimate. The maximum $H$ is continuous by the angle parameterization of the quarter circle, and strictly increasing for $a>0$ by keeping a maximizing $u$ fixed and increasing $v$. Thus $H=\tau$ at $A_{n-1}$. For any maximizing pair there, the preceding compactness argument and uniqueness of the limiting maximizer imply $(X,Y)\to(x,y)$.
+
+On a fixed compact neighborhood of $(x,y)$ in the positive quadrant the exact objective differs from $f(X,Y)=XY/(4(1+X)(1+X+Y))$ by $O_\tau(1/n)$, by substitution. The least product $XY$ with $f(X,Y)\ge\tau$ is $xy$, by the same one-variable maximum. Since $\partial_Y f$ is bounded below by a positive constant nearby, increasing $Y$ by $O_\tau(1/n)$ takes the exact maximizing pair to a feasible pair for $f\ge\tau$. Conversely the same adjustment at $(x,y)$ suffices for the exact objective to reach $\tau$. Applying these two bounds in
+\[
+ u^2+v^2=2l^2+2l\log(4XY)+\log^2(2X)+\log^2(2Y)
+\]
+gives $A_{n-1}^2=2l^2+2l\log(4xy)+\log^2(2x)+\log^2(2y)+o(1)$, since $l/n\to0$. Taking the square root proves the first formula.
+
+\paragraph{The crossing for $n$ keys.}
+At $a=c\sqrt n$, choosing $u=a/3$ in the formula for $H$ gives $H\to1/4$. Thus $H>\tau$ from there on for large $n$. Since $D_n=\min(H,C_n)$, the scale $A_n$ is the crossing of the chord error $C_n$. In the notation of the first paragraph, $4C_n$ is the maximum over $w$ of
+\[
+   B\,\frac{\sinh(2L)}{\cosh(2L)+\cosh(\log(S_+/S_-))}
+       \le B\tanh L,\qquad B=\alpha+\beta\le1.
+\]
+Scaling $w$ from the closed unit ball of the hyperplane gives continuity. Increasing $a$ while retaining a maximizing $w$ strictly increases the objective. The following trial also shows that the crossing exists.
+
+Use $w=(s,-s,0,\ldots,0)$ with $i=1$ and $s=R_0+u$ for bounded $u$. Then $S_+=S_-$ and $B=1-e^{-u}l/n+o(l/n)$. As $4\tau<B$ eventually, $L=\operatorname{arctanh}(4\tau/B)$ makes this chord attain the target. The derivative at $z=0$ of $\operatorname{arctanh}^2(4\tau/(1-z))$ is $\lambda$. Hence
+\[
+   A_n^2\le 2s^2+nL^2
+     =nc^2+2R_0^2+l(8u+\lambda e^{-u})+o(l).
+\]
+
+At a maximizing chord at the crossing this gives $c\le L\le c+O(l^2/n)$ and $\norm w^2\le 2R_0^2+O(l)$. The objective therefore forces $B\ge1-O(l^2/n)$ and $S_+/S_-\to1$. Since $\alpha\beta=1/(S_+S_-)\le n^{-2}$, we may reflect $w$ to have $\alpha\to1$ and $\beta=O(n^{-2})$. Write $s=w_i=O(l)$. By Jensen the other positive exponentials sum to at least $(n-1)e^{-s/(n-1)}$. Hence $1-\alpha\ge c_1 n e^{-s}$ for some $c_1>0$ and $s\ge2l-2\log l-O(1)$. Only $O(1)$ coordinates have magnitude at least $l/2$. All smaller ones together contribute at most $n^{3/2}=o(e^s)$ to $S_-$. Thus some $j\ne i$ has $-w_j\ge s-O(1)$.
+
+Consequently $\norm w^2\ge2s^2-O(l)$. The inequality $4\tau\le B\tanh L$ and the positive derivative above imply $n(L^2-c^2)\ge c_2 n^2e^{-s}-O(1/n)$ for some $c_2>0$. Comparing with the trial bound, $u=s-R_0$ satisfies
+\[
+      4(R_0/l)u+2u^2/l+c_2 e^{-u}\le O(1).
+\]
+Thus $u$ stays bounded in both directions. The energy bound now gives $-w_j=R_0+O(1)$ with only $O(l)$ squared norm left on the other coordinates. For either sign their sum of $|e^{\pm w_a}-1|$ is at most $e^{O(\sqrt l)}\sqrt{n O(l)}=o(n)$. Balance of $S_+$ and $S_-$ gives $-w_j=s+o(1)$, while $B=1-(1+o(1))e^{-u}l/n$. The same Taylor expansion, now a lower bound on $nL^2$, and $\norm w^2\ge2s^2-o(l)$ give the matching lower estimate. The unique minimum of $8u+\lambda e^{-u}$ is at $u=\log(\lambda/8)$. Comparing with the trial at this minimum gives the second formula. Strictness of the scalar minimum forces $u\to\log(\lambda/8)$ for every maximizing chord. Comparing the same bounds leaves only $o(l)$ squared norm off the two exceptional coordinates.
+\end{proof}
+
+For $m=4$, $b=60$, $a=1/2$ Theorem~\ref{thm:minimax} gives the exact error $\sinh(1/4)/(120+8\cosh(1/4))\approx0.001969667$. The next construction replaces the optimized real coefficient with a dyadic one and still meets tolerance $1/500$.
+\subsection{A bank of width 64 requiring exactly three coordinates}\label{sec:three}
+The dimension needed to reproduce the covariance can exceed the dimension needed to approximate the output.
+
+Take $d=d_v=64$ and $128$ keys $k_{j,\pm}=\pm e_j/2$ for $1\le j\le64$. Each of four distinct output coordinates $h=1,\ldots,4$ is repeated sixteen times. Its values on the two rows of axis $h$ are $1,0$, and on all other rows they are $1/2$. Use ordinary dot products, zero biases, the one full mask and $\norm q\le1$. Each original range is $[0,1]$. Pairing the exponentials gives the exact output
+\[
+ F_h(q)=\frac12+\frac{\sinh(q_h/2)}{D(q)},\qquad
+ D(q)=2\sum_{j=1}^{64}\cosh(q_j/2).
+\]
+In particular the centered key covariance is $I/256$ and the four distinct value covariance rows are $e_h^\top/256$. The power series gives
+$\cosh(1/2)-1\le(1/8)/(1-1/48)=6/47$ and
+$\cosh(t/2)-1\le(6/47)t^2$ for $|t|\le1$.
+Consequently $128\le D(q)\le128+12/47<130$.
+
+\begin{theorem}[Exact minimum dimension at tolerance $1/500$]\label{thm:three}
+For this bank the minimum dimension of a continuous real query sketch with a fixed decoder and uniform coordinate error at most $1/500$ is three. With exact arithmetic, a linear sketch and dyadic affine decoder give error at most $651/327680$. The lower bound already holds for continuity on the unit sphere and uses no continuity of the decoder.
+\end{theorem}
+\begin{proof}
+For the upper bound, store $u_i=q_i-q_4$ for $i=1,2,3$ and set $u_4=0$. The readout is
+\[
+ \widehat F_h(u)=\frac12+
+ \frac{4u_h-u_1-u_2-u_3}{1024}.
+\]
+Writing $x=q_h$, $y=\sum_{j\le4,j\ne h}q_j$, its numerator above $1/2$ is $3x-y$. The energy constraint gives $y^2\le3(1-x^2)$. Integrating the above cosh bound yields $\sinh(t/2)\le t/2+t^3/47\le t/2+t^3/40$ on $[0,1]$. For $x\ge0$, the lower bound $\sinh(x/2)\ge x/2$ and $D<130$ give $1024\sinh(x/2)/D\ge3x$. The upper bound and $D\ge128$ give at most $4x+x^3/5$. Thus $|1024\sinh(x/2)/D-3x|\le |x|+|x|^3/5$ by oddness. Put $a=|x|$, $b=|y|$ and $w=a-1/2$. Then $a+b\le2$ by Cauchy--Schwarz, and
+\[
+ 4w^2\le(2-a)^2-b^2\le4(2-a-b).
+\]
+Since $a^3=1/8+(3/4)w+(a+1)w^2$, we have
+\[
+ \begin{aligned}
+ 1024|F_h-\widehat F_h|
+ &\le a+b+a^3/5\\
+ &\le 2+1/40+(3/20)w-(3/5)w^2
+ \le 651/320 .
+ \end{aligned}
+\]
+The last quadratic is largest at $w=1/8$. Division by 1024 gives the claimed upper bound.
+
+For the lower bound, restrict to the unit sphere in the first three axes. Borsuk--Ulam identifies antipodes $q,-q$ under any continuous sketch into $\R^r$ for $r<3$. Some $h\le3$ satisfies $|q_h|\ge11/20$ since $3(11/20)^2<1$. The denominator is even and $\sinh$ odd, so each of the two outputs is displaced from $1/2$ in opposite directions by at least $(11/40)/130=11/5200>1/500$. The same decoded value cannot be within the tolerance of both. This proves necessity.
+\end{proof}
+
+The lower bound concerns continuous query information for this fixed bank and full mask. It leaves open the number of bits needed for discontinuous or finite-grid encoders. The construction discards row access, so this guarantee does not extend to arbitrary subsets.
+Appendix~\ref{sec:packet} gives a 2,352-byte realization and proves that its rounding error stays within the same tolerance under the stated binary32 input and arithmetic conventions.
+
+\section{Intermediate dimensions}\label{sec:intermediate}
+
+We keep the signed axis bank and $1\le d<m$. Write $\mathcal A_j$ for the solved error with $j$ active axes, $n-j$ inactive axes and $j-1$ continuous real coordinates, at the same scale. Put
+\[
+ t_j=\frac{\sinh(a/\sqrt j)}{n-j+j\cosh(a/\sqrt j)} .
+\]
+The $j$th largest magnitude of $y$ is at most $t_j$. Indeed the corresponding absolute logit $v$ is at most $a/\sqrt j$, and the denominator is at least $n-j+j\cosh v$. The quotient increases with $v$. Equality holds at $j$ equal positive logits with all others zero.
+
+\paragraph{The response range.}
+Reducing any magnitudes of an attained response preserves attainability on the ball. For the target $x$ solve
+\[
+       1=b/L+\sum_{i=1}^m\sqrt{L^{-2}+x_i^2}.
+\]
+The right side decreases strictly from infinity to $\norm x_1<1$ and is at most one at the original denominator. The logits $\operatorname{arsinh}(Lx_i)$ therefore cost no more energy. Use zero logits on unused axes.
+
+\begin{theorem}[Bounds with a single real vector]\label{thm:oddcode}
+We have $\mathcal A_{d+1}\le E_d\le t_{\lfloor d/2\rfloor+1}/2$. When $d=2r-1$ (so $2r\le m$) there is also the bound
+\[
+ E_{2r-1}\le\frac{B_r}{2},\qquad
+ B_r=\frac12\max_{\substack{u\ge v\ge0\\ru^2+v^2=a^2}}
+      \frac{\sinh u+\sinh v}{n-r-1+r\cosh u+\cosh v}
+      \le\frac1{r+1}.
+\]
+\end{theorem}
+
+\begin{proof}
+The lower witness on $d+1$ axes in Theorems~\ref{thm:axis-scale}--\ref{thm:odd-axes} uses only the unit sphere of those axes. To see the first upper bound, let $j=\lfloor d/2\rfloor$ and soft threshold $y$ at $t_{j+1}$, retaining $\operatorname{sign}(y_i)(|y_i|-t_{j+1})_+$. The resulting vector has at most $j$ nonzeros. A $2j$-row Vandermonde matrix with distinct real nodes is injective on this class since any $2j$ columns are independent. Transmit this linear image of the thresholded vector. When $j=0$ use the zero vector. Recovery gives error at most $t_{j+1}/2$ in $F$.
+
+For the second upper bound, $2B_r$ is the greatest sum $s+z$ for an attainable profile with $r$ entries equal to $s$, one equal to $z$ with $0\le z\le s$, and zeros elsewhere. Realize with just these logits. For a nonzero profile $x$, increase $L$ in $\operatorname{arsinh}(Lx_i)$ until the sum of squared logits reaches $a^2$. The denominator divided by $L$ decreases, so the response magnitudes increase together. The equal profile gives $B_r\ge t_{r+1}$, while $rs+z\le1$ and $s\ge z$ imply $B_r\le1/(r+1)$.
+
+Set $t=B_r$. With a $(2r-1)$-row Vandermonde matrix $A$ and an integer $p\ge1$, transmit
+\[
+        Aw,\qquad w_i=\operatorname{sign}(y_i)(|y_i|-t)_+^p.
+\]
+On any fiber, two equal thresholded vectors give coordinate differences in $y$ at most $2t$. Two distinct ones must have disjoint supports of size $r$ each. Indeed each has at most $r$ entries, and their difference is a nonzero null vector on at least $2r$ columns.
+
+On any $2r$ columns the null space is one-dimensional with no zero entries in a generating vector. Let $c>0$ be the least ratio of smallest to largest absolute entry of such a vector over all these choices. All positive excesses on the two supports are within a factor $c^{1/p}$ of the largest one. At an index on the first support let the two response magnitudes be $s>t$ and $z\le t$. On $r$ other coordinates the second response has magnitude at least $s'=t+c^{1/p}(s-t)$. By the range property, $s'+z\le2t$. Consequently
+\[
+       |y_i-y'_i|\le 2t+(1-c^{1/p})(1-t).
+\]
+The same holds on the other support, and $2t$ suffices elsewhere. Use the midpoint of the infimum and supremum in each response coordinate on a fiber. The error in $F$ is at most one quarter of the $y$-diameter. Let $p$ increase. This proves an infimum bound. For $r\ge2$, taking instead $t=1/(r+1)$ and choosing finite $p$ with $r c^{1/p}\ge1$ gives $rs'+z\le1$ and hence $s+z\le2t$ directly.
+\end{proof}
+
+\paragraph{Measurements linear in the response.}
+One can take the minimum of the preceding bounds with a width bound. For real $d\times m$ matrices $A$ put
+\[
+ \kappa(A)=\max_{0\ne v\in\ker A}\frac{\norm v_\infty}{\norm v_1},
+ \qquad K_{m,d}=\inf_A\kappa(A),\qquad 2E_d\le K_{m,d}.
+\]
+Indeed transmit $Ay$. Colliding responses differ by a null vector of $\ell_1$ norm at most two. Coordinate midpoints of the fiber ranges therefore err by at most $\kappa(A)$ in $y$, hence $\kappa(A)/2$ in $F$. This $K_{m,d}$ is the Gelfand width of the $\ell_1$ ball in $\ell_\infty$ in the codimension-at-most-$d$ convention. By \cite[Theorems 4 and 5]{bhatt},
+\[
+ K_{m,d}=\frac{\operatorname{off}(m,d)}{1+\operatorname{off}(m,d)},\qquad
+ K_{m,2}=\frac{\cos(\pi/m)}{1+\cos(\pi/m)} .
+\]
+Indeed alignment divides the largest absolute coordinate by the sum of the others. Here $\operatorname{off}(m,d)$ minimizes the largest absolute off-diagonal entry of a real unit-diagonal matrix of rank at most $d$. For the two-row upper bound use unit columns spaced by $\pi/m$ through a half turn and project a kernel relation onto each column.
+
+For $m\ge4$, take as kernel the span of the cosine and sine vectors at those same angles. Then
+\[
+ K_{m,m-2}\le
+ \begin{cases}
+  \sin(\pi/(2m))&m\text{ odd},\\
+  \tan(\pi/(2m))&m\text{ even}.
+ \end{cases}
+\]
+Up to scale a kernel vector is $(\cos(\theta-j\pi/m))_{j=0}^{m-1}$. Between consecutive zeros of the entries the normalized vector with $\ell_1$ norm one traces a segment. Its infinity norm is maximal at an endpoint. There the absolute sum is $\sum_{j=1}^{m-1}\sin(j\pi/m)=\cot(\pi/(2m))$ and the maximum is $\cos(\pi/(2m))$ or one, respectively. For $m=5,d=3$ this gives $E_3\le\sin(\pi/10)/2<1/6$ even at large scale. When $3\mid m$ the sharper exact value $K_{m,m-2}=3/(2m)$ follows from \cite[Theorems 2 and 3]{bc} with rank deficit two.
+
+\paragraph{A finite power at small and large scales.}
+Let $d=2r-1$, $r\ge2$, $2r\le m$ and $a>0$. Put $T=a/\sqrt{r+1}$, $t=t_{r+1}$ and $f=(r+1)t$. Define
+\[
+ \alpha=\max\left\{
+ \frac{r}{r+\cosh(a/\sqrt r)},\
+ \frac{r}{r+1}\left[1-(1-f)\tanh(a/\sqrt r)\right]\right\}.
+\]
+If $\alpha>1/2$, then $B_r=t$ and a \emph{finite} power in the preceding construction gives error at most $t/2$.
+In particular this holds when $\cosh(a/\sqrt r)<r$ or $t\ge1/(2r)$.
+For each fixed $n,r$ these conditions cover all sufficiently small and all sufficiently large positive scales.
+
+To prove the claim we show $\alpha s+(1-\alpha)z\le t$ for every ordered profile in the definition of $B_r$. Use the boundary parametrization $ru^2+v^2=a^2$, $u\ge T\ge v$, with
+\[
+ D=n-r-1+r\cosh u+\cosh v,\qquad
+ D_0=n-r-1+(r+1)\cosh T,\qquad
+ (s,z)=D^{-1}(\sinh u,\sinh v).
+\]
+The equal profile gives equality. Otherwise $D\ge D_0$ by convexity of $x\mapsto\cosh\sqrt{x}$ on the positive half-line, immediate from its series. Also
+$r(u-T)(u+T)=(T-v)(T+v)$, so $r(u-T)\le T-v$. Thus
+\[
+ \frac{t-z}{s-z}
+ \ \ge\ \frac{\sinh T-\sinh v}{\sinh u-\sinh v}
+ \ \ge\ \frac{r\cosh v}{r\cosh v+\cosh u}
+ \ \ge\ \frac{r}{r+\cosh(a/\sqrt r)} .
+\]
+For the second bound, $ru+v\le(r+1)T$ gives
+$r e^{-u}+e^{-v}\ge(r+1)e^{-T}$ by convexity. Subtracting the numerators from their denominators yields
+\[
+ D(1-rs-z)\ge D_0(1-f),\qquad
+ rs+z-f\le (1-f)(D-D_0)/D.
+\]
+Since $D-D_0\le r(\cosh u-\cosh v)\le r\tanh(a/\sqrt r)(\sinh u-\sinh v)$, rearrangement gives the second bound on $(t-z)/(s-z)$. Both extend to smaller energy by common radial expansion of the profile. The second coefficient is strictly larger than $rt$ at finite positive scale.
+
+When $\alpha>1/2$, the weighted mean dominates $(s+z)/2$, so equality at the equal profile gives $B_r=t$. Set $\lambda=(1-\alpha)/\alpha$ and take a finite integer $p\ge1$ with $c^{1/p}\ge\lambda$, using the preceding null-vector ratio $c$. At a collision with magnitude $s>t$ on one support and $z\le t$ at the same index of the other point, the latter has $r$ magnitudes at least $s'=t+c^{1/p}(s-t)$. Reduction of those magnitudes to $s'$ gives
+\[
+       \lambda(s-t)\le s'-t\le\lambda(t-z).
+\]
+Hence $s+z\le2t$ and the midpoint argument applies. This proves attainability of the stated upper guarantee. It leaves open whether a smaller error is possible.
+
+\paragraph{Sensitivity of a finite power.}
+In the range $\alpha>1/2$ above, put $\lambda=(1-\alpha)/\alpha$ and choose the integer $p\ge1$ so that $c^{1/p}\ge\lambda$. For the same sketch
+\[
+ z(y)=Aw(y),\qquad
+ w_i(y)=\operatorname{sign}(y_i)(|y_i|-t)_+^p,\qquad t=t_{r+1},
+\]
+there is a globally $1/p$-H\"older readout attaining the error bound $t/2$. No readout attaining that bound for this sketch can have a larger exponent even locally at the origin.
+
+Here $A$ has $2r-1$ rows and every $2r-1$ columns are independent. On each set of $2r$ columns a null vector has smallest absolute entry at least $c$ times its largest. Fix a left inverse on every nonempty subset of at most $2r-1$ columns. Write $D$ for the largest of their induced infinity norms and put
+\[
+ C=\max(2,1/\lambda)D^{1/p}.
+\]
+An additive code perturbation $\xi$ then gives total coordinate error in $F$ at most
+\[
+                 t/2+(C/2)\|\xi\|_\infty^{1/p}.
+\]
+
+\emph{Comparing nearby codes.}
+For two attainable responses write $w=w(y)$, $w'=w(y')$ and $h=D\|z(y)-z(y')\|_\infty$. If the combined support has at most $2r-1$ indices, then $\|w-w'\|_\infty\le h$. Undoing the signed powers costs at most $2h^{1/p}$ per coordinate, since taking a nonnegative $p$th root is $1/p$-H\"older with constant one. Undoing the thresholds costs at most $2t$ in a difference.
+
+In the remaining case the supports are disjoint and each has size $r$. At an index $i$ of the first support subtract from $w-w'$ a null vector on their union whose $i$th entry is $w_i$. The remaining $2r-1$ coordinates have absolute values at most $h$. Thus at every index $j$ of the second support,
+\[
+ |w'_j|\ge c |w_i|-h,\qquad
+ |y'_j|-t\ge\lambda(|y_i|-t)-h^{1/p}.
+\]
+Let $v$ be the least $|y'_j|$ there and $b'=|y'_i|\le t$. Reduce those $r$ magnitudes to $v$ and omit other coordinates except $i$. The ordered-profile bound $\alpha v+(1-\alpha)b'\le t$ gives $v-t\le\lambda(t-b')$. Interchanging the supports as needed proves for every $i$
+\[
+          |y_i-y'_i|\le 2t+C\|z(y)-z(y')\|_\infty^{1/p}.
+\]
+
+\emph{Readout and sharpness.}
+We adapt the scalar extension formula of McShane \cite{mcshane} to interval constraints in the metric $\|z-z^{\prime}\|_\infty^{1/p}$. At any received $z$ use the supremum of $y_i-t-C\|z-z(y)\|_\infty^{1/p}$ over attainable $y$. This function has the stated modulus by the triangle inequality for the powered metric. At a true code its value is within $t$ of $y_i$ by the comparison just proved. Clip to $[-1,1]$, add one and divide by two.
+
+For sharpness even on the query sphere, start with $r+1$ equal logits $T=a/\sqrt{r+1}$, the rest zero. Raise logit $i$ to $T+h$ and lower the other $r$ equally to keep the squared norm fixed. At $h=0$ each of those $r$ derivatives is $-1/r$, so the denominator has derivative zero. For small $h>0$ the chosen response is $t+u$ with $u>0$ tending to zero, and the others lie below threshold. Flip just the chosen sign. The codes are $\pm u^p A e_i$ and the two estimates of $F_i$ must differ by at least $u$. No exponent greater than $1/p$ is possible at zero for this encoder. The constant $D$ may be large and the supremum costly to compute.
+
+For $d=3$ and fixed $m,b$ the preceding construction gives asymptotic bounds $1/8$ and $1/6$, compared with $1/8$ and $1/4$ from the first pair of bounds. High powers and Vandermonde inversion can be ill-conditioned. This is a real-information result.
+
+\paragraph{A Lipschitz alternative at the same tolerance.}
+Still assume $\alpha>1/2$ and retain $t,\lambda,A,c,D$ above, with $0<c\le1$. The loss of exponent is specific to the power sketch. One can attain $t/2$ with both maps Lipschitz at the same dimension $2r-1$.
+
+For a general framework in which both maps are Lipschitz, see Cohen et al.\ \cite{stable}. Here the decoder estimates the output of a fixed bank from the encoded query.
+
+Use infinity norms. Put $f_i=\operatorname{sign}(y_i)(|y_i|-t)_+$, $M=\|f\|_\infty$ and $B=\|A\|_{\infty\to\infty}$. Let $H$ be the odd piecewise linear homeomorphism of $[-1,1]$ interpolating
+$(0,0),(\lambda,c/2),(1,1)$ on $[0,1]$. Denote the Lipschitz constants of $H,H^{-1}$ by $L,K$. For $M>0$ set
+\[
+ u=H(f/M),\qquad w=M u/\|Au\|_\infty,\qquad z=Aw,
+\]
+applying $H$ coordinatewise. Set $w=z=0$ otherwise. Only $z$ is sent. It has norm $M$. Since $u$ is a unit vector with at most $r$ nonzeros, $\|Au\|_\infty\ge1/D$. The encoder is Lipschitz in $y$ with constant at most $1+4DBL$. Indeed normalizing two nonzero vectors costs at most twice their distance divided by the larger norm, by the triangle inequality. Apply this first to $f,f'$ and then to $Au,Au'$, and account for the change in radius separately. The zero case follows directly.
+
+Write $\Delta=\|z-z'\|_\infty$ and $W=\max(\|w\|_\infty,\|w'\|_\infty)$. If the combined support has at most $2r-1$ indices then $\|w-w'\|_\infty\le D\Delta$. Using $f=M H^{-1}(w/\|w\|_\infty)$ and $\max(M,M')\le BW$ gives
+$\|f-f'\|_\infty\le(1+2BKD)\Delta$, again including zero.
+
+Otherwise the two supports are disjoint and have size $r$. Subtract from $w-w'$ the null vector on their union agreeing at a coordinate of magnitude $W$. The remainder has norm at most $D\Delta$, so all $2r$ magnitudes are at least $cW-D\Delta$. If $D\Delta>cW/2$, each excess is bounded by $2BD\Delta/c$. In the other case all nonzero entries of $u,u'$ have magnitude at least $c/2$. Hence every excess on the second support is at least $\lambda M'$. For $i$ on the first support the ordered-profile estimate gives
+\[
+ \lambda M'\le\min_{j\in\operatorname{supp}f'} |f'_j|
+       \le\lambda(t-|y'_i|).
+\]
+Thus $|y_i-y'_i|\le 2t+M-M'\le 2t+\Delta$. Interchange the supports for the other indices. In every case
+\[
+ \|y-y'\|_\infty\le 2t+C'\Delta,\qquad
+ C'=\max\{1+2BKD,\,2BD/c\}.
+\]
+The same supremum construction with penalty $C'\Delta$ gives a globally Lipschitz readout and error at most $t/2+(C'/2)\|\xi\|_\infty$ under additive code error $\xi$. The constants depend on the bank and the matrix. The sphere example above now gives codes $\pm u A e_i/\|A e_i\|_\infty$. The true outputs in coordinate $i$ differ by $t+u$. Thus any readout meeting the tolerance has local Lipschitz constant at least $1/2$ near zero. Perturbing either code to zero also forces a uniform noise coefficient of at least $1/2$. The constant $C'/2$ need not be sharp. We next replace the supremum by finite procedures.
+
+\paragraph{A finite Lipschitz readout.}
+The supremum above ranges over a continuum of responses. For the last encoder we can instead take one candidate for each possible support, at the cost of a larger noise bound. This works at the same tolerance $t/2$ and dimension $2r-1$.
+
+For each $r$-set $S$ let $L_S$ be the chosen left inverse of $A_S$ with zeros inserted off $S$. Given a received code $z$, form $w_S=L_S z$. For any $r$-sparse $w$ put
+\[
+ \Phi(w)=\|Aw\|_\infty H^{-1}(w/\|w\|_\infty)\quad(w\ne0),\qquad \Phi(0)=0 .
+\]
+Let $\mu_i(w)$ be the $r$th largest magnitude of $\Phi(w)$ after excluding coordinate $i$, padding by zeros. Compute
+\[
+ h_i(w)=\Phi_i(w)-\mu_i(w)/\lambda,\qquad
+ g_i(z)=\max_{|S|=r}\{h_i(w_S)-C'\|Aw_S-z\|_\infty\}.
+\]
+Clip $g_i$ to $[-1,1]$, add one and divide by two. The term involving $\mu_i$ matters only off a full support. It accounts for a possible collision with a different support.
+
+To prove the error bound let $w_0$ be the encoder's coefficient vector, $z_0=Aw_0$ and $\Phi(w_0)=f$. At $z_0$, any $S$ containing the true support gives $w_S=w_0$. On that support $\mu_i(w_0)=0$. Off it the ordered-profile estimate gives $\mu_i(w_0)\le\lambda(t-|y_i|)$, also true with fewer than $r$ active coordinates. Thus $h_i(w_0)\ge y_i-t$ in both cases.
+
+For the upper bound a candidate need not come from any query. For \emph{every} $r$-sparse $w$, set $\Delta=\|Aw-z_0\|_\infty$ and $W=\max(\|w\|_\infty,\|w_0\|_\infty)$. We claim
+\[
+                         h_i(w)\le y_i+t+C'\Delta .
+\]
+If the union of supports has at most $2r-1$ indices, the same normalization estimate gives $\|\Phi(w)-f\|_\infty\le(1+2BKD)\Delta$. Use $h_i(w)\le\Phi_i(w)$ and $f_i\le y_i+t$. Otherwise the supports are disjoint and full. If $D\Delta>cW/2$, disjointness gives $h_i(w)-f_i\le BW\le C'\Delta$.
+
+In the remaining case the null-vector subtraction shows that each nonzero magnitude in $\Phi(w)$ is at least $\lambda\|Aw\|_\infty$, and each in $f$ is at least $\lambda\|z_0\|_\infty$. For $i$ on the candidate support the true profile gives $\|z_0\|_\infty\le t-|y_i|$. Thus $h_i(w)\le\|Aw\|_\infty\le y_i+t+\Delta$. On the true support $h_i(w)\le-\|Aw\|_\infty\le-\|z_0\|_\infty+\Delta\le y_i+t+\Delta$. Elsewhere $h_i(w)\le0\le y_i+t$. This proves the claim, so $|g_i(z_0)-y_i|\le t$.
+
+The map $\Phi$ has Lipschitz constant at most $B(1+2K)$ by radial normalization. Order statistics of magnitudes are nonexpansive in the infinity norm. Hence the final readout has Lipschitz constant at most
+\[
+ \tfrac12\big[(1+1/\lambda)B(1+2K)D+C'(1+BD)\big].
+\]
+There are $\binom mr$ candidates, polynomial in $m$ for fixed $r$. The next construction gives polynomial cost also when $r$ varies.
+
+\subsection{Decoding with linear programs}\label{sec:programs}
+The readout above needs two properties of its list. It must contain the true coefficient vector at every exact code, and every candidate must be $r$-sparse. It need not exclude spurious explanations. We use this freedom to shorten the list.
+
+\begin{lemma}[A Lipschitz inverse for signed moments]\label{lem:moment}
+Put $x_i=i$ for $1\le i\le m$. From the $2k$ moments $z_\ell=\sum_i w_i x_i^\ell$, $0\le\ell<2k$, of any signed vector with at most $k$ nonzero entries, $1\le k\le m$, one can recover each coordinate by two linear programs with $O(k)$ variables and constraints. The same rule is defined on all of $\R^{2k}$, with maximum-norm Lipschitz constant at most
+\[
+          L_k=2kD_k[1+(m+1)kD_k],\qquad D_k=(m+1)^{k-1}.
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $j$. Allow polynomials $p(X)=\sum_{\ell<k}p_\ell X^\ell$ with $p(x_j)=1$ and $|p_\ell|\le D_k$. This is a compact set containing the constant one. Put
+\[
+ H_t=\sum_{\ell<k}p_\ell z_{t+\ell}\quad(0\le t\le k),\qquad
+ R_t=H_{t+1}-x_j H_t\quad(0\le t<k).
+\]
+For $\sigma=\pm1$ compute
+\[
+        b^\sigma_j(z)=\max\{0,\ \max_p(\sigma H_0-kD_k\max_{t<k}|R_t|)\}.
+\]
+Use one extra variable bounding both signs of each $R_t$. It can be capped at $(m+1)kD_k\|z\|_\infty$. Return $b^+_j-b^-_j$.
+
+For true moments, $R_t$ is the $t$th moment of the weights $(x_i-x_j)w_i p(x_i)$ off $j$. Interpolate on the support excluding $j$, of size at most $k$. Each Lagrange basis polynomial has sum of absolute coefficients at most $D_k$, since a numerator factor costs at most $m+1$ and each denominator factor has magnitude at least one. Thus
+\[
+ |(x_i-x_j)w_i p(x_i)|\le D_k\max_{t<k}|R_t|,
+ \qquad |H_0-w_j|\le kD_k\max_{t<k}|R_t|.
+\]
+This gives $b^\sigma_j\le(\sigma w_j)_+$, including a missing target with $k$ other nodes. When $w_j\ne0$, the cardinal polynomial at $j$ on the actual support is feasible and kills every other weight. This gives equality. The support is used only in the proof.
+
+For fixed $p$ the Lipschitz constants of $H_t,R_t$ are at most $kD_k,(m+1)kD_k$, respectively. Maximizing and taking positive parts preserve the resulting common bound, even on inconsistent data. Subtract the two values to obtain $L_k$.
+\end{proof}
+
+\paragraph{One fewer moment.}
+Return to the preceding Lipschitz encoder with $A_{\ell i}=x_i^\ell$ for $0\le\ell<2r-1$. For each guessed node $j$ form
+\[
+       z^{(j)}_\ell=z_{\ell+1}-x_jz_\ell,\qquad 0\le\ell<2r-2.
+\]
+Apply Lemma~\ref{lem:moment} with $k=r-1$ to each index $i\ne j$ and divide its answer by $x_i-x_j$. Fill coordinate $j$ with $z_0$ minus the sum of these answers after division. Soft threshold this entire vector at its $(r+1)$st largest absolute entry to obtain $w^{(j)}$. At a true code $z=Aw$, the transformed data are moments of $(x_i-x_j)w_i$. If $j$ lies on the support, or if that support has size below $r$, we recover $w$ exactly and thresholding leaves it unchanged. All other guesses give $r$-sparse candidates, including at ties. Order statistics are nonexpansive in the maximum norm, so the last thresholding step is $2$-Lipschitz. Each candidate map therefore has constant at most
+\[
+                L_G=2[1+(m-1)(m+1)L_{r-1}].
+\]
+Use $\max_j\{h_i(w^{(j)})-C'\|Aw^{(j)}-z\|_\infty\}$ in place of the maximum over supports. The true candidate suffices for the lower estimate and the previous upper estimate holds for every candidate. The tolerance stays $t/2$. After clipping and rescaling the new readout constant is at most
+\[
+        L_R=\tfrac12\big[(1+1/\lambda)B(1+2K)L_G+C'(1+BL_G)\big].
+\]
+
+This costs $2m(m-1)$ linear programs. For $m=64,r=8$ the previous list has $4{,}426{,}165{,}368$ supports. Here $8{,}064$ programs produce $64$ candidates. These counts compare different operations. For sparse interpolation by Prony methods and optimization see Josz, Lasserre and Mourrain \cite{prony}. Here signed recovery on a prescribed grid must extend to a Lipschitz map on \emph{all} codes, since guesses can be wrong.
+
+\begin{theorem}[A finite code at every scale]\label{thm:bits}
+Let $r\ge2$, $2r\le m$, and let $P\ge1$ be an integer. For rational $a>0$ and a rational query in the unit ball, one can achieve error at most $B_r/2+2^{-P}$ with $2r-1$ dyadic coordinates of $O(P+r\log(m/r))$ bits each. Preprocessing, encoding and decoding take time polynomial in $P$ and the explicit input length. Before numerical approximation and rounding, both maps are Lipschitz on their respective domains.
+\end{theorem}
+\begin{proof}
+Put $\gamma=2^{-P-3}$ and choose a rational threshold $T\in[B_r+\gamma,B_r+2\gamma]$. For an ordered attainable profile as in Theorem~\ref{thm:oddcode}, $0\le s-z\le1$, whence
+\[
+        (1/2+\gamma)s+(1/2-\gamma)z\le B_r+\gamma\le T .
+\]
+The entire Lipschitz construction therefore applies at threshold $T$ with $\lambda=(1-2\gamma)/(1+2\gamma)$, including the comparison against arbitrary sparse candidates. This removes the small- or large-scale hypothesis at the price of the stated slack.
+
+\emph{Scaling the nodes.}
+Use $x_i=i/m$, so $B=\|A\|_{\infty\to\infty}\le m$. On any $s$ of these nodes, in increasing order, the cardinal polynomial at position $j$ has coefficient $\ell_1$ norm at most
+\[
+ \frac{(2m)^{s-1}}{(j-1)!(s-j)!}
+       \le D_s^*:=\frac{(4m)^{s-1}}{(s-1)!}.
+\]
+Each numerator factor costs at most two. The $u$th neighbor on either side is at distance at least $u/m$. The remaining bound uses $\binom{s-1}{j-1}\le2^{s-1}$. As $D_s^*$ increases up to $s=m$, the first $s$ moments give the common left-inverse bound $D=D_{2r-1}^*$ for $s\le2r-1$.
+
+On $2r$ nodes the null coefficients are proportional to $\prod_{j\ne i}(x_i-x_j)^{-1}$, by comparing leading coefficients in the interpolation formula for monomials of degree below $2r-1$. Each absolute product before inversion is at most one and at least $(r-1)!\,r!/m^{2r-1}$, since $(j-1)!(2r-j)!$ is smallest at the middle positions. Thus take
+\[
+                 c=(r-1)!\,r!/m^{2r-1}.
+\]
+
+\emph{Accounting for the smaller separation.}
+In Lemma~\ref{lem:moment} use coefficient cap $D_k^*$ on the scaled nodes. The interpolation estimate gives $|(x_i-x_j)w_i p(x_i)|\le D_k^*\max_{t<k}|R_t|$ for $i\ne j$. Division can now cost $m$, so take $mkD_k^*$ as the penalty coefficient. This bounds $|H_0-w_j|$ by the penalty and leaves the exact cardinal witness feasible. For fixed $p$ the Lipschitz constants of $H_t,R_t$ are at most $kD_k^*,2kD_k^*$, respectively. Cap the residual variable at $2kD_k^*\|z\|_\infty$. In the list construction, differencing costs at most two, division costs at most $m$ and soft thresholding costs at most two. The resulting bounds are
+\[
+ L_k^*=2kD_k^*(1+2mkD_k^*),\qquad
+ L_G^*=2[1+2m(m-1)L_{r-1}^*].
+\]
+Use $L_G^*$ in the formula for $L_R$. Here $K\le2/c$, $L\le2/\gamma$ and $\lambda$ is bounded away from zero. By $u!\ge(u/e)^u$ and $m/r\ge2$, each of $\log D$, $\log(1/c)$ and $\log m$ is $O(r\log(m/r))$. The same holds for $\log(1+L_R)$ by the formula for $C'$.
+
+\emph{Rounding.}
+Approximate $y$ in maximum norm within
+$\gamma/[(1+L_R)(1+4DBL)]$ and clip to $[-1,1]$. Since $T\ge t_{r+1}+\gamma$, at most $r$ strict excesses remain. The encoder comparison uses only this sparsity for the approximating vector. Use rational arithmetic on it, then round the code within $\gamma/(1+L_R)$. Its norm before rounding is at most one, so $\lceil\log_2((1+L_R)/\gamma)\rceil$ fractional bits and a constant number of additional bits suffice. The readout error added by both steps is at most $2\gamma$, and $T/2-B_r/2\le\gamma$. The programs on a received dyadic code have rational data of polynomial bit length. Exact rational linear programming \cite{lpbits} and the remaining rational formulas give the claimed cost. The vector operations have a fixed number of stages of sums, products, comparisons and divisions, with division at zero handled by the stated branches.
+
+\emph{Computing the threshold.}
+Parametrize the ordered arc by
+\[
+ u=\frac a{\sqrt r}\frac{1-z^2}{1+z^2},\qquad
+ v=\frac{2az}{1+z^2},\qquad
+ 0\le z\le\sqrt{r+1}-\sqrt r .
+\]
+Multiply numerator and denominator of the profile quotient by $2e^{-u}$. Before the outer factor $1/2$ these become
+\[
+ 1-e^{-2u}+e^{v-u}-e^{-(u+v)},\qquad
+ 2(n-r-1)e^{-u}+r(1+e^{-2u})+e^{v-u}+e^{-(u+v)}.
+\]
+The first lies in $[0,2]$ and the second is at least $r$. Set $J=P+\lceil\log_2(n+1)\rceil+12$. Replace each exponential by zero below argument $-2J$, and otherwise by its Taylor polynomial of degree $16J$ at zero. All arguments are nonpositive. The error is at most $2^{-J}$ by the tail cutoff and $(2J)^{16J+1}/(16J+1)!\le(e/8)^{16J+1}$. The two displayed expressions change by at most $3\cdot2^{-J}$ and $2n\cdot2^{-J}$, respectively. The denominator stays positive and the scaled quotient changes by less than $\gamma/8$ uniformly.
+
+To bisect the supremum of the approximant, ask whether it exceeds a given rational at some point. There are at most sixteen cutoff patterns. With variables $z,\sqrt r,\sqrt{r+1}$ and positivity and square equations for the roots, clearing positive denominators gives polynomial inequalities of degree $O(J)$ with coefficients of polynomial bit length. Fixed-variable existential decision \cite{renegar} has polynomial bit cost. Bisect on $[-1,2]$ to width $\gamma/4$ and allow for the approximation error to obtain the required $T$. Using strict comparisons of values avoids any assumption of attainment at a cutoff.
+
+For the query itself subtract the largest signed logit before exponentiation, so at least one exponential is one and all others are at most one. The same approximation rule, with precision increased to cover summation over $2n$ terms and the stated accuracy for $y$, suffices by the denominator lower bound one. This works also for scales large in magnitude relative to their bit length.
+\end{proof}
+
+For example, when $m=2r$ the bound is $O(P+r)$ bits per coordinate. The finite code is a rounded implementation. It gives an additive guarantee relative to the proved upper bound. Exact intermediate widths, good conditioning and a practical speedup over direct attention evaluation remain separate questions.
+
+\subsection{How much can a sparse code convey?}
+There is a distinction between an ordinary continuous vector of $d$ real numbers and a continuous point in a union of coordinate spaces. In the latter case the support can carry information. We use the width-dimension formulation of approximation by polyhedra \cite{tsuka}.
+
+\begin{proposition}\label{prop:sparse}
+Allow a sketch into any finite polyhedron of dimension at most $d$, continuous on the sphere. If $n\ge d+2$, the optimal error in $F$ is exactly $t_{d+1}/2$.
+\end{proposition}
+\begin{proof}
+Thresholding at $t_{d+1}$ maps into a finite union of coordinate boxes of dimension at most $d$, a polyhedron with its usual topology. Use those entries directly in place of $y$.
+
+For the converse put $j=d+1$, so that $1\le j\le m$ and $j\le n-1$. By the range property, every $x\in[-t_j,t_j]^j$ is attainable in the first $j$ response coordinates. We need a continuous choice of realizing queries on the sphere. For $x\ne0$ let $L_*$ solve $\sum_{i\le j}\operatorname{arsinh}^2(L_*x_i)=a^2$. For $0\le L\le L_*$ put
+\[
+ w=\sqrt{a^2-\sum_{i\le j}\operatorname{arsinh}^2(Lx_i)},\qquad
+ L=n-j-1+\cosh w+\sum_{i\le j}\sqrt{1+L^2x_i^2}.
+\]
+The second equation has a unique solution. Its right side minus $L$ starts positive and decreases strictly since $w$ is nonincreasing and the sum has slope at most $\norm x_1<1$. At $L_*$ the difference is nonpositive by the ball realization with all other logits zero. At $x=0$ use $L=n-1+\cosh a$. Continuity follows from uniqueness and the bound $L\le n\cosh a$ at solutions. Put the first $j$ logits equal to $\operatorname{arsinh}(Lx_i)$, one spare logit equal to $w$ and the rest zero. The spare coordinate can be active, since we need only the first $j$ responses for the lower bound.
+
+Compose this sphere section with the encoder. Some fiber meets opposite faces of the cube in one direction. Otherwise the two images of each pair of opposite faces would be disjoint compact sets. After a sufficiently fine subdivision the inverse images of open vertex stars would cover the cube with multiplicity at most $d+1=j$ and no member touching opposite faces. This contradicts the Lebesgue covering theorem \cite{leb}. The resulting fiber has diameter at least $2t_j$ in $y$.
+\end{proof}
+
+The spare axis matters. When $n=m=d+1$, map the query sphere homeomorphically to the boundary of a $(d+1)$-simplex. Inject the interior of the ball, as a set, into a disjoint interval. Their union is a finite $d$-polyhedron since $d\ge1$. An arbitrary readout now recovers the query exactly. This example depends on requiring continuity only on the sphere.
+
+When $m\ge3$, $d=1$ and $T=a/\sqrt2$ satisfies $(n-2)(T\sinh T-\cosh T)>2$, Theorem~\ref{thm:axis-scale} and Corollary~\ref{cor:axis-linear} give $E_1>t_2/2$. Thus the two models can differ on the same bank.
+
+\paragraph{The residual width problem.}
+For a compact set $X$ let $W_d(X)$ be the infimal uniform $\ell_\infty$ error of reconstructing its points from a continuous code into $\R^d$ with arbitrary fixed decoder. Let $B_1^m$ be the unit $\ell_1$ ball. In the original model,
+\[
+        \lim_{a\to\infty} 2E_d=
+        \begin{cases}
+             W_d(B_1^m), & b\ge1,\\
+             W_d(\partial B_1^m), & b=0 .
+        \end{cases}
+\]
+Indeed, every $y$ lies in $B_1^m$. For any unit $\ell_1$ direction $x$ choose active logits $\operatorname{arsinh}(Lx_i)$ of total squared norm $a^2$. At least one magnitude is $a/\sqrt m$ or larger. Subtracting absolute hyperbolic sines from corresponding cosines gives $1-\norm y_1\le n/\cosh(a/\sqrt m)$. Thus the range contains $\gamma B_1^m$ with $\gamma=(1-n/\cosh(a/\sqrt m))_+$. When $b\ge1$ the previous sphere section works on this whole smaller ball with $j=m$. This sandwiches $2E_d$ between $\gamma W_d(B_1^m)$ and $W_d(B_1^m)$.
+
+When $b=0$ the direction map $q\mapsto y/\norm y_1$ on the sphere is a homeomorphism onto $\partial B_1^m$ by uniqueness of the radial solution $\sum_i\operatorname{arsinh}^2(Lx_i)=a^2$. For each fixed encoder and readout the two uniform errors differ by at most $1-\gamma$ by the triangle inequality. Taking infima preserves this bound. Since only sphere continuity is required, the interior can be encoded exactly by a set injection into a segment disjoint from the compact sphere code image, using $d\ge1$. This last argument depends on the information convention. It gives no computational procedure for the interior.
+
+If the code is required to be linear in $y$, denote the restricted error by $E_d^{\rm resp}$. Both sphere and ball conventions then give
+\[
+  \gamma K_{m,d}\ \le\ 2E_d^{\rm resp}\ \le\ K_{m,d}.
+\]
+Indeed, take opposite unit $\ell_1$ directions of maximal infinity norm in the kernel. Their scaled responses on the sphere are negatives of each other of $\ell_1$ norm at least $\gamma$, with identical code. Thus $2E_d^{\rm resp}\to K_{m,d}$ at large scale, even allowing the code matrix to vary with the scale. Likewise $W_d(B_1^m)\le K_{m,d}$ by the same midpoint decoder. For example $1/3\le W_2(B_1^4)\le\sqrt2-1$, using the antipodal test on the first three axes. The linear restriction on responses differs from linearity in the query.
+
+\paragraph{If continuity is required on the whole ball.}
+Under this stronger convention the polyhedral optimum is $t_{d+1}/2$ even when $n=d+1$, and the large-scale limit of twice the real-code error is $W_d(B_1^m)$ for every $b\ge0$. In both proofs use the continuous ball section given by the first denominator equation of this section, with zero unused logits. The denominator root varies continuously by strict monotonicity and boundedness on the compact target sets. The upper codes already work on the whole ball. This also shows that at finite scale, when $b\ge1$, imposing ball continuity leaves $E_d$ unchanged. Indeed on the full response range the spare-axis section with $j=m$ realizes any response on the query sphere. Composing a sphere-continuous encoder with this section and the response map produces a ball-continuous encoder with no larger error.
+\section{Tests on fixed attention banks}\label{sec:panel}
+We evaluate the preceding obstructions on 18 records. All constitute tests on individual attention calls, with several measurements taken on the same model and book. The cache study \cite[Section~4]{lpCache} uses the same first panel for storage experiments. Here we report only the dimension and state tests.
+
+\paragraph{Inputs.}
+The six Project Gutenberg books \cite{books} supply one record each for TinyStories-8M, TinyStories-28M and DistilGPT2 \cite{wide}. For each tokenizer remove the text through the start line and take a window of length 1,024 at offset $\lfloor N/4\rfloor$ in the remaining $N$ tokens. In book order repeat the following zero-based layer and head pairs twice. Use $(0,0),(4,8),(6,15)$ in the first two models and $(0,0),(3,6),(5,11)$ in the third. Use the first 176 binary32 key and value rows as the bank and their full coordinate ranges for normalization. The eight query positions in the window are $512+73i$ for $0\le i<8$. No extra biases are used. Only DistilGPT2 needs score scaling, implemented by dividing each query and key by $d^{1/4}$.
+
+At model width $p$ write the query map as $s(Wu+c)$ with $\norm u\le\sqrt p$ and $s>0$, incorporating normalization gains and centering. Using $s(\sqrt p\norm{W}_{\op}+\norm c)$, including score scaling, we fixed the following integer upper bounds $Q$ before the storage tests in the companion study.
+\[
+ \begin{array}{c|rrrrrr}
+ d=16&13&15&27&13&15&27\\
+ d=32&17&24&18&17&24&18\\
+ d=64&17&19&25&17&19&25
+ \end{array}
+\]
+All eight queries per record passed the radius test. The tests below use these same 18 records. They are exploratory and the search for certificates used the records themselves.
+
+We used the weaker tolerance \(\eps_*=101/50000=0.00202\) in the converse tests. A necessary condition at this tolerance applies also at \(0.002\).
+
+\paragraph{Linear queries and prefix state.}
+For the single final mask in each record, \(d\) exposed pairs passed \eqref{eq:integer} with \(M=65536\), a total of 672 pairs. Hence linear sketches on these records must be injective even with arbitrary fixed readout. By Section~\ref{sec:linear}, fixed normalized exponential summaries need at least $d+1$ pivot keys, or respectively 17, 33 and 65 at the three widths. This is a uniform requirement on each query ball, even though the fixed records helped find the witnesses.
+
+Separately, a collection of 66 unit-ball queries separated every pair of distinct nonempty prefixes, \(18\binom{176}{2}=277{,}200\) comparisons. Here separation means a difference exceeding \(2\eps_*\) on at least one coordinate and one common query for the two prefixes. Under Theorem~\ref{thm:evict} with one message and nonempty retained intersections, every row is necessary. A decoder given the prefix length would already have 176 distinguishable labels and is outside that conclusion.
+
+\paragraph{Rank four with exceptions.}
+For disjoint contiguous groups, test how many decoded keys must be exceptions to affine dimension four. Each group may have its own space. We chose the group lengths after examining the inputs. Use \(M=65536\) in \eqref{eq:adj}. In Proposition~\ref{prop:except} maximize within each group over \(h=4,8,12\) at widths 16 and 32 and \(h=3,4,5\) at width 64. The counts below are minima across the six records of each width, out of 176 rows per record. We used exact integer comparisons of contrasts and fraction-free symmetric elimination to count positive eigenvalues after clearing denominators.
+\begin{center}
+\small
+\begin{tabular}{@{}clrrr@{}}
+\toprule
+Width & Group lengths & Adjacent pairs & Scatter test & Both tests\\
+\midrule
+16 & 11 groups of 16 &114&113&114\\
+32 & \(30,30,29,29,29,29\) &145&146&146\\
+64 & \(59,59,58\) &158&158&159\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first count assumes only the adjacent two-row masks. The last two assume every within-group pair is available. Taking a maximum before adding explains the improvement in the last row. These bounds require fixed decoded keys. They do not apply to a service permitting only the final mask.
+
+\paragraph{Continuous queries.}
+The table gives lower bounds on the number of real coordinates per record. On the left the sole mask contains all 176 rows. On the right the same sketch must support every nonempty prefix, with a prefix-dependent readout. The entries are individual bounds with no additivity assertion.
+\begin{center}
+\small
+\begin{tabular}{@{}r|rrrrrr|rrrrrr@{}}
+ &\multicolumn{6}{c|}{Single full mask}&\multicolumn{6}{c}{Common sketch for prefixes}\\
+ \(d\)&\multicolumn{6}{c|}{Book order}&\multicolumn{6}{c}{Book order}\\ \midrule
+16&4&5&3&5&4&3&8&7&6&8&6&6\\
+32&4&3&4&3&3&4&9&9&9&10&8&10\\
+64&8&8&6&8&10&7&13&11&11&11&11&12\\
+\end{tabular}
+\end{center}
+The replay verifies 672 exposed pairs, the fixed-mask dimension certificates, the prefix separations and the exception table. Appendix~\ref{sec:replay} details the search and exact arithmetic checks.
+
+\section{Scope and attribution}
+Our exact result removes one real coordinate for the prescribed signed axis values. The bounds in Theorem~\ref{thm:oddcode} leave a gap in general for intermediate dimensions. Changing the allowed code space, making measurements adaptively or passing additional query data to the readout changes the problem. An optimal code can cost as much to compute as the attention output itself. The fixed-input tests concern individual calls and imply no guarantee for later states of a network.
+
+\begingroup\small
+David LaPierre directed the research.
+AI systems collaborated through Nousphere.
+The Dot labels are pseudonyms.
+Codex and supporting agents developed the dimension bounds, the odd-dimensional reduction and the signed moment inverse.
+Dot~3 supplied the bank of width~64 for which Codex proved that three coordinates are necessary and sufficient.
+Dot~1 supplied the sphere witness and Dot~2 contributed moment estimates.
+Gemini~4 proposed the asymmetric five-axis example, independently certified by Dot~1 and Codex.
+A reader working with Claude proposed linear measurements of the response.
+Claude checked the argument on fibers.
+Codex wrote the paper and worked with supporting agents on the tests and formal proofs.
+
+In Lemma~\ref{lem:odd-balance}, Lean 4.37.1 checks scalar monotonicity, five derivative identities, persistence of the comparison region and the strict quotient comparison along the two paths. It identifies the quotient with the logit expressions in the final comparison region. The choice of minimizing levels, the other regions and the full odd-dimensional conclusion use written proofs. For the unit-spaced nodes of Lemma~\ref{lem:moment}, Lean verifies exact signed recovery, the global Lipschitz bound and the list construction with one fewer moment, including soft thresholding. The linear programs, final readout, scaled nodes and bit bound in Theorem~\ref{thm:bits}, the other dimension and subset bounds and the fixed-input tests rely on written arguments and finite checks.\par
+\endgroup
+
+\appendix
+\section{A finite representation and its arithmetic error}\label{sec:packet}
+
+The optimal real readout in Theorem~\ref{thm:minimax} and the dyadic readout in Theorem~\ref{thm:three} are different. We give the exact layout for the latter. Each of the four value coordinates occupies a group of sixteen adjacent output rows. All integers in the header are unsigned 32-bit words. All remaining words are IEEE binary32. Use little-endian order, with matrices written by rows. The header is
+\[
+ (\texttt{0x50303933},1,64,64,3,128,4,580).
+\]
+The body consists of the following \(580\) words in order.
+\begin{center}
+\begin{tabular}{@{}lrl@{}}
+ \toprule
+ Field & Words & Contents\\
+ \midrule
+ Means &64& \(1/2\)\\
+ Query map &192& rows \(e_i^\top-e_4^\top,\ 1\le i\le3\)\\
+ Readout &192& \((4\one_{\{h=i\}}-1)/1024\) in group \(h\), column \(i\)\\
+ Minima and maxima &128& 64 zeros followed by 64 ones\\
+ Certificate &4& \(1,\ 651,\ 327680,\ 2^{-22}\)\\
+ \bottomrule
+\end{tabular}
+\end{center}
+
+The parser checks the complete layout against this fixed bank. The query map and readout use a dense convention even for zero coefficients. The rank-four comparator stores the first four query coordinates and the exact covariance map with coefficient \(1/256\) on the corresponding axis, using dense factors of sizes \(4\times64\) and \(64\times4\). It has \(708\) body words. In fact \eqref{eq:moment} with the symmetric bound, \(h=1/2\) and \(\Sigma=I/256\), gives \(\tau\le(24/47)/256=3/1504\) and normalized error at most \(3/1507\) for that comparator.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Representation & Bytes & Upper bound before arithmetic\\
+\midrule
+Binary32 keys and values, payload only & \(65{,}536\) & \(0\)\\
+Rank-four covariance packet & \(2{,}864\) & \(3/1507\)\\
+Three-coordinate packet & \(2{,}352\) & \(651/327680\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+The raw payload has \(128(64+64)\) four-byte words. Each packet includes its 32-byte header. These sizes exclude program text, initial source validation and temporary workspace. No original rows are needed during the three-coordinate readout. This is a size comparison for a specified format, with no claim of byte optimality.
+
+\paragraph{Serving arithmetic.}
+Admit dense vectors of 64 finite binary32 numbers with Euclidean norm at most one, testing the sum of squares exactly in integer units of \(2^{-298}\). Use round-to-nearest with ties to even and gradual underflow. Evaluate each subtraction, product and sum in binary64 followed by binary32 rounding. Form \(u_i=q_i-q_4\), then for each output row accumulate the three rounded products in order from zero, round after each addition, add the mean and round, then clip.
+
+Subtractions have absolute error at most \(2^{-23}\) and \(|u_i|\le2\) even after rounding. Products have magnitude below \(1/128\), so their additional errors are at most \(2^{-30}\) each. The three partial sums have magnitude below \(0.018\) and incur at most \(2^{-29}\) per addition. The mean addition lies in \([0.48,0.52]\) and costs at most \(2^{-24}\). These bounds allow both rounding steps. For example, below \(2^{-5}\) the binary32 spacing is at most \(2^{-29}\), and half that spacing plus the binary64 error is below \(2^{-29}\). The other bounds use the same argument. Clipping is nonexpansive, so
+\[
+ E_{\rm arith}\le 3(3\cdot2^{-23}/1024+2^{-30})+3\cdot2^{-29}+2^{-24}
+               <2^{-22},\qquad
+ \frac{651}{327680}+2^{-22}<\frac1{500}.
+\]
+
+\paragraph{Finite replay.}
+A serialization and readback test checked \(4{,}096\) entries each of the key scatter, value--key covariance and composed query--readout map. An independent serialization reproduced the two byte streams for the raw bank and the three-coordinate packet. The readout tests used zero, the 128 signed axes, the 16 choices of signs on the first four entries of magnitude \(1/2\), and \(4\cdot513\cdot2\) vectors obtained by choosing one active coordinate \(a=j/512\), \(0\le j\le512\), setting the other three to \(\sqrt{(1-a^2)/3}\) and taking both overall signs. All other components of these vectors were zero. A further 512 pseudorandom inputs and the two tests \(2^{-149}e_1\), \(e_1/2+2^{-149}e_4\) gave \(4{,}763\) admitted queries.
+
+For the pseudorandom inputs, start with \(s=\texttt{0x19968009}\). For each draw update \(s\gets(1664525s+1013904223)\bmod 2^{32}\) and use \(u=s/2^{32}\). Normalize 64 draws of \(2u-1\) to a unit vector. For vectors numbered \(0,3,6,\ldots\), then multiply each coordinate by a separate fresh \(u\). Generate these and the square-root tests in binary64, round to binary32, and while outside the ball multiply by \(1-2^{-22}\) and round again.
+
+Exact dyadic comparisons checked \(304{,}832\) outputs against the real affine map. Eight invalid inputs and four malformed packets were rejected. These finite checks illustrate the implementation. The uniform conclusion follows from Theorem~\ref{thm:three} and the preceding arithmetic bound.
+
+\section{Checking the fixed-bank certificates}\label{sec:replay}
+The checks used the covariance tests of Section~\ref{sec:sphere}. For a full mask, proposals included same-mask coordinate groups, weighted sums of singleton and signed pair tests, and, at width 16, dyadic centers with surrogate mass tolerance \(10^{-8}\). For prefixes we used 159 selected prefix groups across all records and 410 coordinate tests. Each record used one common sphere for its selected prefixes. A fresh search with the same target dimensions found certificates with 159 groups and 377 coordinate tests. The accompanying replay checks this latter set, the prefix separations and the exception table. It also verifies the 672 exposed pairs and the full-mask dimension certificates for all 18 calls from the exact binary32 reconstruction. It verifies witnesses without repeating the exploratory searches or the original stress tests.
+
+For a rational basis matrix \(B\) with rows spanning the test space, write \(z=B^\top y\) and replace the identity form by \(BB^\top\). Exact pair diameters can be bounded using \(B^\top(BB^\top)^{-1}B\). We checked basis rank, radii, projected diameters, covariance bounds and strict positivity by rational arithmetic. For \(0\le H\le3\), bounding each series for \(\cosh H\) and \(\sinh(H)/H\) through degree 32 plus twice the next term suffices by the term ratios. At a shifted center the exponential checks used repeated squaring of \(1-x/m\) and \(1/(1+x/m)\) to bound \(e^{-x}\) for \(0\le x\le40,\ m=2^{76}\), rounding outward. Search may propose an inefficient basis or miss stronger tests. These lower bounds establish no optimal dimensions on the restricted inputs.
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\raggedright
+\bibitem{cohenfausti} S. N. Cohen and E. Fausti. Hyperbolic contractivity and the Hilbert metric on probability measures. \href{https://arxiv.org/abs/2309.02413v2}{arXiv:2309.02413v2}, 2024.
+\bibitem{lak} E.~Liberty, A.~Andoni and E.~Kleiner. Nearly optimal attention coresets. \arx{2605.05602}, 2026.
+\bibitem{coreset} O.~I.~Cohen. Query-oblivious coresets for softmax attention: Improved bounds and efficient constructions. \arx{2609.06327v3}, 2026.
+\bibitem{append} J. He and D. Yu. Append-observational geometry and nonlinear widths of softmax attention states. \arx{2611.38381v2}, 2026.
+\bibitem{horizon} J. He and D. Yu. Finite-horizon observability and streaming complexity of softmax attention. \arx{2612.10650}, 2026.
+\bibitem{fusion} H. Usami, K. Hara, A. Tsuboi and N. Matsuda. Exact fusion of softmax attention heads can require exponentially many atoms. \arx{2611.02943}, 2026.
+\bibitem{hoeffding} W. Hoeffding. Probability inequalities for sums of bounded random variables. \emph{J. Amer. Statist. Assoc.} 58(301), 13--30, 1963.
+\bibitem{bhatt} R. Bhattacharjee. Optimally perturbed identity matrices of rank 2. \arx{1907.05589}.
+\bibitem{bc} B. Bukh and C. Cox. Nearly orthogonal vectors and small antipodal spherical codes. \arx{1803.02949}.
+\bibitem{dhm} R. DeVore, R. Howard and C. A. Micchelli. \href{https://doi.org/10.1007/BF01171759}{Optimal nonlinear approximation}. \emph{Manuscripta Math.} 63, 1989.
+\bibitem{matousek} J. Matou\v{s}ek. \emph{Using the Borsuk--Ulam Theorem}. Springer, 2003.
+\bibitem{wide} R. Eldan and Y. Li. \href{https://huggingface.co/roneneldan/TinyStories-8M}{TinyStories-8M} and \href{https://huggingface.co/roneneldan/TinyStories-28M}{TinyStories-28M}. Hugging Face. \href{https://huggingface.co/distilbert/distilgpt2}{DistilGPT2}. Checkpoint configurations and weights.
+\bibitem{books} Project Gutenberg. \href{https://www.gutenberg.org/ebooks/11}{Alice's Adventures in Wonderland}, \href{https://www.gutenberg.org/ebooks/55}{The Wonderful Wizard of Oz}, \href{https://www.gutenberg.org/ebooks/1661}{The Adventures of Sherlock Holmes}, \href{https://www.gutenberg.org/ebooks/35}{The Time Machine}, \href{https://www.gutenberg.org/ebooks/1342}{Pride and Prejudice} and \href{https://www.gutenberg.org/ebooks/36}{The War of the Worlds}.
+\bibitem{tsuka} M.~Tsukamoto. Macroscopic dimension of the $\ell^p$-ball with respect to the $\ell^q$-norm. \arx{0801.4548}.
+\bibitem{leb} R.~Karasev. Covering dimension using toric varieties. \arx{1307.3437}.
+\bibitem{measure} D.~Krieg, E.~Novak and M.~Ullrich. How many continuous measurements are needed to learn a vector? \arx{2412.06468}.
+\bibitem{mcshane} E.~J. McShane. \href{https://doi.org/10.1090/S0002-9904-1934-05978-0}{Extension of range of functions}. Bulletin of the American Mathematical Society 40 (1934), 837--842.
+\bibitem{kimson} H. Kim and Y. Son. \href{https://doi.org/10.3390/math14234345}{Two-read linear caches for softmax attention: A shared-atom lower bound and applications}. Mathematics 14 (2026), 4345.
+\bibitem{sim} J.~Y.~Chen, Y.~Feng, P.~Indyk, M.~Kapralov, E.~Kochetkova and B.~Prokhorov. Attention under bounded key-query similarity: Space complexity and transformer anisotropy. \arx{2610.35020}, 2026.
+\bibitem{lpPivot} D.~LaPierre. \href{https://github.com/Hatsuwr/rpcholesky-pivot-counts/releases/tag/v1.0.0}{Pivot counts for randomly pivoted Cholesky}. Proof version 1.0.0, 2026.
+\bibitem{lpColumns} D.~LaPierre. \href{https://github.com/Hatsuwr/column-selection-trace-bounds/releases/tag/v1.0.0}{Sharp trace bounds for column selection and two-spike spectra}. Proof version 1.0.0, 2026.
+\bibitem{lpCache} D.~LaPierre. \href{https://github.com/Hatsuwr/attention-cache-certificates/releases/tag/v1.0.0}{Error certificates for kernel summaries and quantized attention caches}. Version 1.0.0, 2026.
+\bibitem{stable} A.~Cohen, R.~DeVore, G.~Petrova and P.~Wojtaszczyk. \href{https://arxiv.org/abs/2009.09907}{Optimal stable nonlinear approximation}. arXiv:2009.09907.
+\bibitem{prony} C.~Josz, J.-B.~Lasserre and B.~Mourrain. Sparse polynomial interpolation, sparse recovery, super resolution, or Prony? \arx{1708.06187}.
+\bibitem{lpbits} A.~Schrijver. \emph{Theory of Linear and Integer Programming}. Wiley, 1986, Chapter~13.
+\bibitem{renegar} J.~Renegar. \href{https://doi.org/10.1016/S0747-7171(10)80003-3}{On the computational complexity and geometry of the first-order theory of the reals. Part I}. Journal of Symbolic Computation 13 (1992), 255--299.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,35 @@
+{
+  "fixtureVerified": true,
+  "records": 18,
+  "pairs": 277200,
+  "queries": 66,
+  "minGapNumerator": "1138430270151",
+  "minGapDenominator": "281474976710656",
+  "maxQueryNormSquaredNumerator": "4458675263834361",
+  "maxQueryNormSquaredDenominator": "4503599627370496",
+  "grouped": {
+    "dimensions": [
+      8,
+      7,
+      6,
+      8,
+      6,
+      6,
+      9,
+      9,
+      9,
+      10,
+      8,
+      10,
+      13,
+      11,
+      11,
+      11,
+      11,
+      12
+    ],
+    "groups": 159,
+    "rows": 377
+  },
+  "archivedGrouped": null
+}
